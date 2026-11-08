@@ -36,6 +36,11 @@ jobs:
           npm ci --prefix integrations/mcp
           npm test --prefix integrations/mcp
 
+      - name: Validate OpenSpec specifications
+        run: npm run openspec:validate
+        env:
+          OPENSPEC_TELEMETRY: '0'
+
       - name: Build (server + web)
         run: npm run build
 
