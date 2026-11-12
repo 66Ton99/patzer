@@ -95,6 +95,8 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     );
   }
 
+  const isLab = location.pathname.startsWith('/lab');
+
   const destinations: { to: string; icon: React.ElementType; label: string }[] = [
     { to: '/', icon: Home, label: t('app.home') },
     { to: '/play', icon: Swords, label: t('home.playTitle') },
@@ -109,7 +111,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   ];
 
   return (
-    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', uiLang === 'ar' ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
+    <div className={cn('flex flex-col bg-panel dark:bg-chesscom-950', uiLang === 'ar' ? 'lg:pr-[184px]' : 'lg:pl-[184px]', fill ? 'h-[100dvh] overflow-hidden' : 'min-h-screen', isLab && 'lg:h-screen lg:overflow-hidden')}>
       <UpdateNotice />
       {/* Desktop sidebar — chess.com's left rail. */}
       <aside className={cn("fixed inset-y-0 z-30 hidden w-[184px] flex-col overflow-y-auto bg-[#262522] px-2 pb-3 pt-3 text-white lg:flex [scrollbar-width:thin]", uiLang === "ar" ? "right-0" : "left-0")}>
@@ -281,14 +283,14 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       )}
 
       {/* Main content */}
-      <main className={cn('flex-1', fill && 'min-h-0', !immersive && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
-        <div className={fill ? 'h-full' : 'mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6'}>
+      <main className={cn('flex-1', (fill || isLab) && 'min-h-0', isLab && 'flex flex-col', !immersive && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0')}>
+        <div className={cn(fill ? 'h-full' : isLab ? 'mx-auto w-full flex-1 max-w-[1920px] px-2 py-2 sm:px-4 sm:py-2 flex flex-col min-h-0' : 'mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6')}>
           <Outlet />
         </div>
       </main>
 
       {/* Footer with version chip and the one place the repo is advertised. */}
-      <footer className="hidden px-3 py-3 text-xs text-chesscom-400 lg:block">
+      <footer className={cn('hidden px-3 py-3 text-xs text-chesscom-400 lg:block', isLab && 'lg:hidden')}>
         <div className="flex items-center justify-center gap-2">
           {version && (
             <button
