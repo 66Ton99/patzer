@@ -314,7 +314,8 @@
       "mistake": "A mistake: this gives away a good part of the advantage. Look at what the other side can do now.",
       "blunder": "A blunder: a move like this usually loses a piece or lets the other side attack the king.",
       "miss": "A missed chance: there was a much stronger move here that would have won material or the game.",
-      "playFromHere": "Play from here against Patzer"
+      "playFromHere": "Play from here against Patzer",
+      "analyze": "Analyze"
     },
     "regenerateReport": "Write it again",
     "fromPosition": "from a position",

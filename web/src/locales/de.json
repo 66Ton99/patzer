@@ -314,7 +314,8 @@
       "mistake": "Ein Fehler: Damit geht ein guter Teil des Vorteils verloren. Schau, was die andere Seite jetzt tun kann.",
       "blunder": "Ein grober Fehler: So ein Zug verliert meist eine Figur oder erlaubt einen Angriff auf den König.",
       "miss": "Eine verpasste Chance: Hier gab es einen viel stärkeren Zug, der Material oder die Partie gewonnen hätte.",
-      "playFromHere": "Ab hier gegen Patzer spielen"
+      "playFromHere": "Ab hier gegen Patzer spielen",
+      "analyze": "Analysieren"
     },
     "regenerateReport": "Neu schreiben",
     "fromPosition": "ab Stellung",

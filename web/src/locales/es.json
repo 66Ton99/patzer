@@ -269,7 +269,8 @@
       "mistake": "Un error: se escapa buena parte de la ventaja. Mira qué puede hacer ahora el otro bando.",
       "blunder": "Un error grave: una jugada así suele perder una pieza o permitir un ataque al rey.",
       "miss": "Una oportunidad perdida: aquí había una jugada mucho más fuerte que ganaba material o la partida.",
-      "playFromHere": "Jugar desde aquí contra Patzer"
+      "playFromHere": "Jugar desde aquí contra Patzer",
+      "analyze": "Analizar"
     },
     "regenerateReport": "Escribirlo de nuevo",
     "fromPosition": "desde una posición",
