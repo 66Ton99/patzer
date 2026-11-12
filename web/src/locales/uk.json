@@ -1269,7 +1269,7 @@
     "subtitle": "Вільна дошка для аналізу зі Stockfish під рукою.",
     "whiteToMove": "Хід білих",
     "blackToMove": "Хід чорних",
-    "fenPlaceholder": "Встав FEN…",
+    "fenPlaceholder": "Встав FEN або PGN…",
     "setFen": "Задати",
     "invalidFen": "Некоректний FEN",
     "reset": "Скинути",
@@ -1290,7 +1290,9 @@
     "analyzeGame": "Аналізувати всю партію",
     "analyzingGame": "Аналіз партії…",
     "stopAnalysis": "Зупинити",
-    "gameAnalysisDone": "Аналіз партії завершено"
+    "gameAnalysisDone": "Аналіз партії завершено",
+    "invalidFenOrPgn": "Невірний FEN або PGN",
+    "noMovesToAnalyze": "Немає ходів для аналізу (FEN містить лише 1 позицію; вставте PGN або зробіть ходи на дошці)"
   },
   "home": {
     "greeting": "Привіт, {{name}}!",
