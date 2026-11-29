@@ -286,13 +286,16 @@ cg-board square.last-move.premove-dest {
 @media (min-width: 1024px) {
   .app-shell[data-app-layout="chesscom"] .app-layout {
     flex-direction: row !important;
+    min-height: 0;
   }
 
   .app-shell[data-app-layout="chesscom"] .app-header {
     position: sticky;
     top: 0;
     left: 0;
-    height: 100vh;
+    height: auto;
+    min-height: 100%;
+    max-height: 100vh;
     width: 9.5rem; /* ~152px */
     flex-shrink: 0;
     display: flex;
@@ -407,7 +410,7 @@ cg-board square.last-move.premove-dest {
   .app-shell[data-app-layout="chesscom"] .app-main-area {
     flex: 1 1 0%;
     min-width: 0;
-    min-height: 100vh;
+    min-height: 0;
     display: flex;
     flex-direction: column;
   }
@@ -479,7 +482,7 @@ cg-board square.last-move.premove-dest {
   .play-layout[data-board-layout="chesscom"] .play-board-inner,
   .play-layout[data-board-layout="chesscom"] .play-opp-bar,
   .play-layout[data-board-layout="chesscom"] .play-user-bar {
-    max-width: min(calc(100vh - 6rem), 100%);
+    max-width: min(calc(100vh - 9.75rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
@@ -542,7 +545,7 @@ cg-board square.last-move.premove-dest {
 }
 
 /* ─── 3. LiChess Play Layout ─────────────────────────────────────────────────
-   Maximized square board up to min(calc(100vh - 7.5rem), 100%), sharp corners (2px),
+   Maximized square board up to min(calc(100vh - 12rem), 100%), sharp corners (2px),
    tight attached bottom toolbar under moves card */
 @media (min-width: 1024px) {
   .play-layout[data-board-layout="lichess"] .play-board-wrapper {
@@ -553,7 +556,7 @@ cg-board square.last-move.premove-dest {
   .play-layout[data-board-layout="lichess"] .play-board-inner,
   .play-layout[data-board-layout="lichess"] .play-opp-bar,
   .play-layout[data-board-layout="lichess"] .play-user-bar {
-    max-width: min(calc(100vh - 7.5rem), 100%);
+    max-width: min(calc(100vh - 12rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
