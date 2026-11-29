@@ -27,6 +27,7 @@ const profileSchema = z.object({
   sound_set: z.enum(['classic', 'soft']).optional(),
   move_sound_set: z.enum(['classic', 'board']).optional(),
   kid_piece_emotions: z.boolean().optional(),
+  board_layout: z.enum(['patzer', 'chesscom', 'lichess']).optional(),
 });
 
 router.get('/profile', (c) => {

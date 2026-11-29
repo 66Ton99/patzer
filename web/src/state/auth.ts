@@ -9,6 +9,7 @@ export type CoachBehavior = 'silent' | 'on_demand' | 'always_on_pedagogical';
 
 export type BoardTheme = 'wood' | 'green' | 'blue';
 export type SiteTheme = 'light' | 'dark' | 'auto';
+export type BoardLayout = 'patzer' | 'chesscom' | 'lichess';
 export type SoundSet = 'classic' | 'soft';
 export type MoveSoundSet = 'classic' | 'board';
 
@@ -28,6 +29,7 @@ export interface Profile {
   board_theme: BoardTheme;
   piece_set: string;
   site_theme: SiteTheme;
+  board_layout?: BoardLayout;
   blunder_warning: number;
   sound_enabled: number;
   sound_set: SoundSet;

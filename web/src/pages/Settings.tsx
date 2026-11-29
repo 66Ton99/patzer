@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { LANGUAGES, type Language } from '../lib/languages';
 import { Volume2, Save, User as UserIcon, Palette, Sparkles, Type, Check, Smile } from 'lucide-react';
 import { api } from '../api';
-import { useAuth, type Profile, type BoardTheme, type SiteTheme, type SoundSet, type MoveSoundSet } from '../state/auth';
+import { useAuth, type Profile, type BoardTheme, type SiteTheme, type BoardLayout, type SoundSet, type MoveSoundSet } from '../state/auth';
+import { setStoredLayout } from '../lib/useBoardLayout';
 import { getVoices, onVoicesReady, speak } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
 
@@ -44,12 +45,14 @@ export default function Settings() {
       board_theme: form.board_theme,
       piece_set: form.piece_set,
       site_theme: form.site_theme,
+      board_layout: form.board_layout ?? 'patzer',
       sound_enabled: !!form.sound_enabled,
       sound_set: form.sound_set,
       move_sound_set: form.move_sound_set,
       blunder_warning: !!form.blunder_warning,
       kid_piece_emotions: !!form.kid_piece_emotions,
     });
+    setStoredLayout(form.board_layout ?? 'patzer');
     await i18n.changeLanguage(form.language);
     await refresh();
     setSaved(true); setDirty(false);
@@ -175,6 +178,25 @@ export default function Settings() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {(['wood','green','blue'] as BoardTheme[]).map((th) => (
                 <BoardThemeOption key={th} value={th} selected={form.board_theme === th} onPick={() => set('board_theme', th)} label={t(`settings.board${th[0]!.toUpperCase()}${th.slice(1)}`)} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="label mb-1 block">{t('settings.boardLayout')}</label>
+            <p className="mb-3 text-xs text-chesscom-500">{t('settings.layoutDesc')}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {(['patzer', 'chesscom', 'lichess'] as BoardLayout[]).map((lo) => (
+                <BoardLayoutOption
+                  key={lo}
+                  value={lo}
+                  selected={(form.board_layout ?? 'patzer') === lo}
+                  onPick={() => {
+                    set('board_layout', lo);
+                    setStoredLayout(lo);
+                  }}
+                  label={t(`settings.layout${lo[0]!.toUpperCase()}${lo.slice(1)}`)}
+                  desc={t(`settings.layout${lo[0]!.toUpperCase()}${lo.slice(1)}Desc`)}
+                />
               ))}
             </div>
           </div>
@@ -460,3 +482,94 @@ function SoundChoice<T extends string>({ label, options, value, optionText, desc
     </div>
   );
 }
+
+function BoardLayoutOption({ value, selected, onPick, label, desc }: {
+  value: BoardLayout;
+  selected: boolean;
+  onPick: () => void;
+  label: string;
+  desc: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-xl border p-3 text-left transition-all
+        ${selected ? 'border-ink-900 ring-2 ring-accent-500/30 dark:border-cream dark:bg-chesscom-800/80' : 'border-ink-200 bg-white hover:border-ink-300 dark:border-ink-700 dark:bg-ink-800 dark:hover:border-ink-600'}`}
+    >
+      <div className="relative mb-2 w-full">
+        {/* Schematic layout preview */}
+        <div className="flex h-20 w-full items-center justify-center gap-1.5 rounded-lg bg-chesscom-100 p-2 dark:bg-chesscom-900/60">
+          {value === 'patzer' && (
+            <div className="flex h-full w-full items-center justify-center gap-1.5">
+              <div className="flex h-full w-12 flex-col items-center justify-between py-0.5">
+                <div className="h-1.5 w-full rounded-sm bg-chesscom-300 dark:bg-chesscom-600" />
+                <div className="h-8 w-8 rounded-sm bg-board-dark/70 dark:bg-board-dark/50" />
+                <div className="h-1.5 w-full rounded-sm bg-chesscom-300 dark:bg-chesscom-600" />
+                <div className="h-1 w-8 rounded-full bg-chesscom-400 dark:bg-chesscom-500" />
+              </div>
+              <div className="flex h-full w-8 flex-col gap-0.5 rounded-sm border border-chesscom-300/50 bg-white/60 p-1 dark:bg-chesscom-800/60">
+                <div className="h-1 w-full rounded-xs bg-chesscom-300 dark:bg-chesscom-600" />
+                <div className="h-1 w-3/4 rounded-xs bg-chesscom-300 dark:bg-chesscom-600" />
+              </div>
+            </div>
+          )}
+          {value === 'chesscom' && (
+            <div className="flex h-full w-full items-center justify-center gap-1.5">
+              <div className="flex h-full w-14 flex-col items-center justify-between py-0.5">
+                <div className="flex w-full justify-between">
+                  <div className="h-1 w-5 rounded-xs bg-chesscom-400 dark:bg-chesscom-500" />
+                  <div className="h-1 w-3 rounded-xs bg-green-500" />
+                </div>
+                <div className="h-11 w-11 rounded-sm bg-board-dark/70 dark:bg-board-dark/50" />
+                <div className="flex w-full justify-between">
+                  <div className="h-1 w-5 rounded-xs bg-chesscom-400 dark:bg-chesscom-500" />
+                  <div className="h-1 w-3 rounded-xs bg-green-500" />
+                </div>
+              </div>
+              <div className="flex h-full w-8 flex-col justify-between rounded-sm border border-chesscom-300/50 bg-white/60 p-1 dark:bg-chesscom-800/60">
+                <div className="flex flex-col gap-0.5">
+                  <div className="h-1 w-full rounded-xs bg-chesscom-300 dark:bg-chesscom-600" />
+                  <div className="h-1 w-full rounded-xs bg-chesscom-300 dark:bg-chesscom-600" />
+                </div>
+                <div className="h-2 w-full rounded-xs bg-chesscom-200 dark:bg-chesscom-700" />
+              </div>
+            </div>
+          )}
+          {value === 'lichess' && (
+            <div className="flex h-full w-full items-center justify-center gap-1.5">
+              <div className="flex h-full w-14 flex-col items-center justify-between py-0.5">
+                <div className="flex w-full items-center justify-between">
+                  <div className="h-1 w-5 rounded-none bg-chesscom-400" />
+                  <div className="h-1.5 w-3 rounded-none bg-chesscom-700" />
+                </div>
+                <div className="h-12 w-12 rounded-none bg-board-dark/70 dark:bg-board-dark/50" />
+                <div className="flex w-full items-center justify-between">
+                  <div className="h-1 w-5 rounded-none bg-chesscom-400" />
+                  <div className="h-1.5 w-3 rounded-none bg-chesscom-700" />
+                </div>
+              </div>
+              <div className="flex h-full w-8 flex-col justify-between rounded-none border border-chesscom-300/50 bg-white/60 p-0.5 dark:bg-chesscom-800/60">
+                <div className="flex flex-col gap-0.5">
+                  <div className="h-1 w-full bg-chesscom-300 dark:bg-chesscom-600" />
+                  <div className="h-1 w-full bg-chesscom-300 dark:bg-chesscom-600" />
+                </div>
+                <div className="flex h-1.5 w-full gap-0.5 bg-chesscom-300 dark:bg-chesscom-600" />
+              </div>
+            </div>
+          )}
+        </div>
+        {selected && (
+          <div className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent-500 text-white shadow">
+            <Check className="h-3 w-3" />
+          </div>
+        )}
+      </div>
+      <div>
+        <div className="text-sm font-semibold">{label}</div>
+        <div className="mt-0.5 text-xs text-chesscom-500">{desc}</div>
+      </div>
+    </button>
+  );
+}
+

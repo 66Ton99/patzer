@@ -266,3 +266,246 @@ cg-board square.last-move.premove-dest {
     animation: none;
   }
 }
+
+/* ─── Board Layout Themes (Patzer / Chess.com / LiChess) ───────────────
+   JS code is 100% shared across layouts; positioning, element arrangement,
+   sizes, and board scaling behavior are controlled entirely via HTML & CSS.
+   Original Patzer colors, themes, and sound functionality are preserved. */
+
+/* Default Patzer Layout */
+.play-layout[data-board-layout="patzer"] .play-board-inner {
+  max-width: calc(100vh - 26rem);
+}
+
+/* Chess.com Style Layout */
+@media (min-width: 1024px) {
+  .play-layout[data-board-layout="chesscom"] .play-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    column-gap: 1.5rem;
+    row-gap: 0.5rem;
+    align-items: start;
+    justify-content: center;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-board-col,
+  .play-layout[data-board-layout="chesscom"] .play-side-col {
+    display: contents;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-alerts {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-opp-bar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-board-wrapper {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-board-inner {
+    max-width: min(calc(100vh - 10rem), 840px);
+  }
+  .play-layout[data-board-layout="chesscom"] .play-user-bar {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-premoves-bar {
+    grid-column: 1;
+    grid-row: 5;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-coach-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-moves-card {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    min-height: 320px;
+    height: 100%;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-moves-card .moves-scroll-area {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-controls-deck {
+    grid-column: 2;
+    grid-row: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-controls-deck .play-rewind-bar {
+    margin-top: 0;
+    width: 100%;
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 0.375rem;
+    border: 1px solid rgba(214, 210, 205, 0.7);
+  }
+  .dark .play-layout[data-board-layout="chesscom"] .play-controls-deck .play-rewind-bar {
+    background: rgba(49, 46, 43, 0.7);
+    border-color: rgba(58, 55, 53, 0.7);
+  }
+  .play-layout[data-board-layout="chesscom"] .play-controls-deck .play-actions-bar {
+    margin-top: 0;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 0.75rem;
+    border: 1px solid rgba(214, 210, 205, 0.7);
+  }
+  .dark .play-layout[data-board-layout="chesscom"] .play-controls-deck .play-actions-bar {
+    background: rgba(49, 46, 43, 0.7);
+    border-color: rgba(58, 55, 53, 0.7);
+  }
+  .play-layout[data-board-layout="chesscom"] .play-controls-deck .play-actions-bar .play-action-btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+    gap: 0.375rem;
+  }
+  .play-layout[data-board-layout="chesscom"] .play-result-card {
+    grid-column: 2;
+    grid-row: 5;
+  }
+}
+
+.play-layout[data-board-layout="chesscom"] cg-board {
+  border-radius: 4px;
+}
+
+/* LiChess Style Layout */
+@media (min-width: 1024px) {
+  .play-layout[data-board-layout="lichess"] .play-container {
+    display: grid;
+    grid-template-columns: minmax(0, auto) 340px;
+    column-gap: 1.25rem;
+    row-gap: 0.25rem;
+    align-items: start;
+    justify-content: center;
+  }
+  .play-layout[data-board-layout="lichess"] .play-board-col,
+  .play-layout[data-board-layout="lichess"] .play-side-col {
+    display: contents;
+  }
+  .play-layout[data-board-layout="lichess"] .play-alerts {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .play-layout[data-board-layout="lichess"] .play-opp-bar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .play-layout[data-board-layout="lichess"] .play-board-wrapper {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 0.125rem;
+    margin-bottom: 0.125rem;
+  }
+  .play-layout[data-board-layout="lichess"] .play-board-inner {
+    max-width: min(calc(100vh - 7.5rem), 860px);
+  }
+  .play-layout[data-board-layout="lichess"] .play-user-bar {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .play-layout[data-board-layout="lichess"] .play-premoves-bar {
+    grid-column: 1;
+    grid-row: 5;
+  }
+  .play-layout[data-board-layout="lichess"] .play-coach-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .play-layout[data-board-layout="lichess"] .play-moves-card {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    min-height: 280px;
+    height: 100%;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-width: 0;
+  }
+  .play-layout[data-board-layout="lichess"] .play-moves-card .moves-scroll-area {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .play-layout[data-board-layout="lichess"] .play-controls-deck {
+    grid-column: 2;
+    grid-row: 4;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #d6d2cd;
+    border-top: 1px solid #ebe9e7;
+    border-bottom-left-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+    overflow: hidden;
+  }
+  .dark .play-layout[data-board-layout="lichess"] .play-controls-deck {
+    background: rgba(49, 46, 43, 0.95);
+    border-color: #3a3735;
+    border-top-color: #4b4744;
+  }
+  .play-layout[data-board-layout="lichess"] .play-controls-deck .play-rewind-bar {
+    margin-top: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid rgba(214, 210, 205, 0.4);
+  }
+  .dark .play-layout[data-board-layout="lichess"] .play-controls-deck .play-rewind-bar {
+    border-bottom-color: rgba(75, 71, 68, 0.4);
+  }
+  .play-layout[data-board-layout="lichess"] .play-controls-deck .play-rewind-bar button {
+    height: 2.25rem;
+    width: 2.25rem;
+    padding: 0;
+    border-radius: 0.25rem;
+  }
+  .play-layout[data-board-layout="lichess"] .play-controls-deck .play-actions-bar {
+    margin-top: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.5rem;
+  }
+  .play-layout[data-board-layout="lichess"] .play-controls-deck .play-actions-bar .play-action-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+  .play-layout[data-board-layout="lichess"] .play-controls-deck .play-actions-bar .play-action-btns button {
+    height: 2.25rem;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+  }
+  .play-layout[data-board-layout="lichess"] .play-result-card {
+    grid-column: 2;
+    grid-row: 5;
+  }
+}
+
+.play-layout[data-board-layout="lichess"] cg-board {
+  border-radius: 2px !important;
+}
+
