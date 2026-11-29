@@ -548,14 +548,20 @@ cg-board square.last-move.premove-dest {
 @media (min-width: 1024px) {
   .review-layout[data-board-layout="chesscom"] .review-container {
     align-items: stretch;
-    max-height: none !important;
-    overflow: visible !important;
+    height: auto;
+    max-height: calc(100vh - 4.5rem) !important;
+    overflow: hidden !important;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-board-wrapper {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
   }
 
   .review-layout[data-board-layout="chesscom"] .review-board-inner,
   .review-layout[data-board-layout="chesscom"] .review-opp-bar,
   .review-layout[data-board-layout="chesscom"] .review-user-bar {
-    max-width: min(calc(100vh - 11.5rem), 100%);
+    max-width: min(calc(100vh - 7.5rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
@@ -568,10 +574,11 @@ cg-board square.last-move.premove-dest {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    height: auto !important;
-    max-height: calc(100vh - 5.5rem) !important;
+    height: 100% !important;
+    max-height: calc(100vh - 4.5rem) !important;
     overflow-y: auto !important;
     align-self: stretch !important;
+    padding-right: 0.25rem;
   }
 
   .review-layout[data-board-layout="chesscom"] .review-sidebar-controls {
@@ -584,10 +591,10 @@ cg-board square.last-move.premove-dest {
 }
 
 /* ─── 3. Chess.com Lab Layout ────────────────────────────────────────────────
-   Maximized board column, analysis tools and FEN input in right rail */
+   Maximized board column, analysis tools and controls in right rail */
 @media (min-width: 1024px) {
   .lab-layout[data-board-layout="chesscom"] .lab-header {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.375rem;
   }
 
   .lab-layout[data-board-layout="chesscom"] .lab-header .page-sub {
@@ -596,25 +603,35 @@ cg-board square.last-move.premove-dest {
 
   .lab-layout[data-board-layout="chesscom"] .lab-container {
     align-items: stretch;
-    max-height: none !important;
-    overflow: visible !important;
+    height: auto;
+    max-height: calc(100vh - 4.25rem) !important;
+    overflow: hidden !important;
   }
 
-  .lab-layout[data-board-layout="chesscom"] .lab-board-inner,
-  .lab-layout[data-board-layout="chesscom"] .lab-board-controls {
-    max-width: min(calc(100vh - 10.5rem), 100%);
+  .lab-layout[data-board-layout="chesscom"] .lab-board-wrapper {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-inner {
+    max-width: min(calc(100vh - 5.5rem), 100%);
     margin-left: auto;
     margin-right: auto;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-controls {
+    display: none !important;
   }
 
   .lab-layout[data-board-layout="chesscom"] .lab-side-col {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    height: auto !important;
-    max-height: calc(100vh - 5.5rem) !important;
+    height: 100% !important;
+    max-height: calc(100vh - 4.25rem) !important;
     overflow-y: auto !important;
     align-self: stretch !important;
+    padding-right: 0.25rem;
   }
 }
 

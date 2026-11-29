@@ -166,6 +166,32 @@ export default function Lab() {
     return [{ orig: best.uci.slice(0, 2), dest: best.uci.slice(2, 4), brush: 'paleBlue' as const }];
   }, [result]);
 
+  const renderControlsDeck = (className: string) => (
+    <div className={className}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button onClick={resetBoard} className="btn-secondary h-9 px-3 text-xs">
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t('lab.reset', { defaultValue: 'Reset' })}
+          </button>
+          <button onClick={flip} className="btn-secondary h-9 px-3 text-xs">
+            <FlipVertical2 className="h-3.5 w-3.5" />
+            {t('lab.flip', { defaultValue: 'Flip board' })}
+          </button>
+        </div>
+        <div className="flex items-center gap-2">
+          {playFrom ? (
+            <Link to={playFromUrl(playFrom, orientation)} className="btn-primary h-9 px-3 text-xs">
+              <Swords className="h-3.5 w-3.5" /> {t('lab.playFromHere')}
+            </Link>
+          ) : turn === 'black' && (
+            <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   const renderFenCard = () => (
     <div className="card space-y-2 p-3">
       <div className="flex items-center justify-between">
@@ -236,35 +262,14 @@ export default function Lab() {
             </div>
           </div>
 
-          <div className="lab-board-controls card p-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <button onClick={resetBoard} className="btn-secondary h-9 px-3 text-xs">
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  {t('lab.reset', { defaultValue: 'Reset' })}
-                </button>
-                <button onClick={flip} className="btn-secondary h-9 px-3 text-xs">
-                  <FlipVertical2 className="h-3.5 w-3.5" />
-                  {t('lab.flip', { defaultValue: 'Flip board' })}
-                </button>
-              </div>
-              <div className="flex items-center gap-2">
-                {playFrom ? (
-                  <Link to={playFromUrl(playFrom, orientation)} className="btn-primary h-9 px-3 text-xs">
-                    <Swords className="h-3.5 w-3.5" /> {t('lab.playFromHere')}
-                  </Link>
-                ) : turn === 'black' && (
-                  <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
-                )}
-              </div>
-            </div>
-          </div>
+          {layout === 'patzer' && renderControlsDeck('lab-board-controls card p-2.5')}
 
           {layout === 'patzer' && renderFenCard()}
         </section>
 
         {/* Analysis pane */}
         <aside className="lab-side-col min-w-0 space-y-3 lg:w-[420px] lg:flex-initial lg:max-w-lg lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          {layout === 'chesscom' && renderControlsDeck('lab-sidebar-controls card p-2.5')}
           {layout === 'chesscom' && renderFenCard()}
           <div className="card p-4">
             <div className="mb-3 flex items-center justify-between gap-2">

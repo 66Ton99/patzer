@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.20.2] — 2026-11-29
+
+### Fixed
+
+- **Review layout & board maximization**: Maximize board dimensions to `min(calc(100vh - 7.5rem), 100%)` on `/review` and remove empty margins above and below the board.
+- **Fixed viewport container**: Enforce `overflow: hidden` and `max-height: calc(100vh - 4.5rem)` on `.review-container` to eliminate page-level window scrolling, letting the right sidebar scroll independently within its pane.
+- **Lab controls relocation**: Moved the action bar (Reset, Flip board, Play from here) from under the board into the right sidebar on `/lab`, allowing the board to expand to `min(calc(100vh - 5.5rem), 100%)`.
+
 ## [7.20.1] — 2026-11-29
 
 ### Fixed

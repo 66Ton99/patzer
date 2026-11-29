@@ -351,7 +351,7 @@ export default function GameAnalyzer() {
       }`}
       data-board-layout={layout}
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-1.5 flex items-center justify-between gap-3">
         <Link to="/review" className="btn-ghost text-sm shrink-0"><ChevronLeft className="h-4 w-4" />{t('common.back')}</Link>
         <div className="min-w-0 truncate text-right text-sm text-chesscom-500">
           <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{data.game.white}</span> vs{' '}
@@ -375,7 +375,7 @@ export default function GameAnalyzer() {
               fen={pos?.fen ?? ''}
             />
           </div>
-          <div className="review-board-wrapper relative my-1.5 flex items-stretch justify-center gap-2">
+          <div className="review-board-wrapper relative my-1 flex items-stretch justify-center gap-2">
             <EvalBar cp={currentEvalCp} orientation={orientation} />
             <div
               className={`review-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${layout === 'chesscom' ? '' : 'lg:max-w-[calc(100vh-24rem)]'}`}
