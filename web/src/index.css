@@ -561,7 +561,7 @@ cg-board square.last-move.premove-dest {
   .review-layout[data-board-layout="chesscom"] .review-board-inner,
   .review-layout[data-board-layout="chesscom"] .review-opp-bar,
   .review-layout[data-board-layout="chesscom"] .review-user-bar {
-    max-width: min(calc(100vh - 7.5rem), 100%);
+    max-width: min(calc(100vh - 10rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }

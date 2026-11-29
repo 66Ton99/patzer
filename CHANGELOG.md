@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Review layout & board maximization**: Maximize board dimensions to `min(calc(100vh - 7.5rem), 100%)` on `/review` and remove empty margins above and below the board.
+- **Review layout & board maximization**: Maximize board dimensions to `min(calc(100vh - 10rem), 100%)` on `/review` and remove empty margins above and below the board.
 - **Fixed viewport container**: Enforce `overflow: hidden` and `max-height: calc(100vh - 4.5rem)` on `.review-container` to eliminate page-level window scrolling, letting the right sidebar scroll independently within its pane.
 - **Lab controls relocation**: Moved the action bar (Reset, Flip board, Play from here) from under the board into the right sidebar on `/lab`, allowing the board to expand to `min(calc(100vh - 5.5rem), 100%)`.
 
