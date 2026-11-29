@@ -16,8 +16,10 @@ vi.mock('./GitHubStar', () => ({ default: () => null }));
 import i18n from '../i18n';
 import Layout from './Layout';
 import { LANGUAGE_CODES } from '../lib/languages';
+import { LAYOUT_STORAGE_KEY } from '../lib/useBoardLayout';
 
 beforeEach(async () => {
+  localStorage.clear();
   auth.role = 'user';
   await i18n.changeLanguage('en');
 });
@@ -106,5 +108,48 @@ describe('desktop navigation that does not fit', () => {
     const lab = within(nav).getByRole('link', { name: i18n.t('lab.nav', { defaultValue: 'Lab' }) });
     expect(lab.getAttribute('aria-current')).toBe('page');
     expect(scrolled).toContain(lab);
+  });
+});
+
+describe('layout shell classes and attributes', () => {
+  it('renders default patzer layout on app-shell', () => {
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const shell = container.querySelector('.app-shell');
+    expect(shell).toBeTruthy();
+    expect(shell?.getAttribute('data-app-layout')).toBe('patzer');
+    expect(shell?.classList.contains('app-shell-patzer')).toBe(true);
+  });
+
+  it('renders chesscom layout on app-shell when set in localStorage', () => {
+    localStorage.setItem(LAYOUT_STORAGE_KEY, 'chesscom');
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const shell = container.querySelector('.app-shell');
+    expect(shell?.getAttribute('data-app-layout')).toBe('chesscom');
+    expect(shell?.classList.contains('app-shell-chesscom')).toBe(true);
+  });
+
+  it('falls back to patzer layout when an invalid layout like lichess is in localStorage', () => {
+    localStorage.setItem(LAYOUT_STORAGE_KEY, 'lichess');
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const shell = container.querySelector('.app-shell');
+    expect(shell?.getAttribute('data-app-layout')).toBe('patzer');
+    expect(shell?.classList.contains('app-shell-patzer')).toBe(true);
+  });
+
+  it('renders language selector button strip for Patzer layout and dropdown list (select) for Chess.com', () => {
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const buttons = container.querySelector('.app-lang-buttons');
+    expect(buttons).toBeTruthy();
+
+    const select = container.querySelector('.app-language-select select') as HTMLSelectElement;
+    expect(select).toBeTruthy();
+    const options = Array.from(select.querySelectorAll('option')).map((o) => o.value);
+    expect(options).toEqual(LANGUAGE_CODES);
+  });
+
+  it('renders both app-footer and app-nav-footer in DOM for CSS-driven layout switching', () => {
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    expect(container.querySelector('.app-footer')).toBeTruthy();
+    expect(container.querySelector('.app-nav-footer')).toBeTruthy();
   });
 });

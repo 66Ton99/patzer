@@ -1,0 +1,359 @@
+/* ═════════════════════════════════════════════════════════════════════════════
+   Chess.com Layout Theme for Patzer
+   - 100% Patzer colors, fonts, theme tokens, and gameplay functionality.
+   - Restructured element positioning, sizing, and vertical board behavior.
+   - JS code is 100% shared; layout differences are purely HTML & CSS.
+   ═════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── 1. Desktop Shell Navigation (Left Rail) ─────────────────────────────── */
+@media (min-width: 1024px) {
+  .app-shell[data-app-layout="chesscom"] .app-layout {
+    flex-direction: row !important;
+    min-height: 0;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    height: auto;
+    min-height: 100%;
+    max-height: 100vh;
+    width: 9.5rem; /* ~152px */
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0.5rem;
+    overflow-y: auto;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+    z-index: 30;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-inner {
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    padding: 0;
+    gap: 0.5rem;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-logo {
+    padding: 0.25rem 0.5rem 0.75rem 0.5rem;
+    width: 100%;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-logo-text {
+    display: inline !important;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-nav {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-left: 0;
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 0.25rem;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-nav-scroll-wrap {
+    width: 100%;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .nav-pill-strip {
+    flex-direction: column;
+    width: 100%;
+    gap: 0.25rem;
+    overflow-x: visible;
+    padding: 0;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-nav [data-nav-scroll] {
+    display: none !important;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-nav a {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.4rem 0.625rem;
+    border-radius: 0.5rem;
+    scroll-margin: 0;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-nav a.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-nav a::after {
+    display: none !important;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-cluster {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 0.375rem;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-header-cluster > * {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-lang-buttons {
+    display: none !important;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-language-select {
+    display: flex !important;
+    width: 100%;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-shortcuts-label,
+  .app-shell[data-app-layout="chesscom"] .app-settings-label,
+  .app-shell[data-app-layout="chesscom"] .app-search-label,
+  .app-shell[data-app-layout="chesscom"] .app-search-kbd {
+    display: inline !important;
+  }
+
+  /* In Chess.com layout, hide the bottom page footer */
+  .app-shell[data-app-layout="chesscom"] .app-footer {
+    display: none !important;
+  }
+
+  /* And display the footer at the bottom of the left sidebar rail */
+  .app-shell[data-app-layout="chesscom"] .app-nav-footer {
+    display: block !important;
+    width: 100%;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-main-area {
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-main-container {
+    max-width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+}
+
+/* ─── 2. Play Page (Chess.com Layout) ───────────────────────────────────────
+   Dominant board (left rail frees vertical room), player bars matching board width,
+   and controls docked in the right sidebar below the moves card */
+@media (min-width: 1024px) {
+  .play-layout[data-board-layout="chesscom"] .play-container {
+    align-items: stretch;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-board-wrapper {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-board-inner,
+  .play-layout[data-board-layout="chesscom"] .play-opp-bar,
+  .play-layout[data-board-layout="chesscom"] .play-user-bar {
+    max-width: min(calc(100vh - 9rem), 100%);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-board-controls {
+    display: none !important;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-side-col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    height: auto !important;
+    align-self: stretch !important;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-moves-card {
+    flex: 1 1 0% !important;
+    min-height: 140px !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin-bottom: 0.5rem !important;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-moves-card .moves-scroll-area {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-sidebar-controls {
+    display: flex !important;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: auto !important;
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-sidebar-controls .play-rewind-bar {
+    margin-top: 0;
+    width: 100%;
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 0.375rem;
+    border: 1px solid rgba(214, 210, 205, 0.7);
+  }
+
+  .dark .play-layout[data-board-layout="chesscom"] .play-sidebar-controls .play-rewind-bar {
+    background: rgba(49, 46, 43, 0.7);
+    border-color: rgba(58, 55, 53, 0.7);
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-sidebar-controls .play-actions-bar {
+    margin-top: 0;
+    width: 100%;
+    flex-direction: column;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 0.75rem;
+    border: 1px solid rgba(214, 210, 205, 0.7);
+  }
+
+  .dark .play-layout[data-board-layout="chesscom"] .play-sidebar-controls .play-actions-bar {
+    background: rgba(49, 46, 43, 0.7);
+    border-color: rgba(58, 55, 53, 0.7);
+  }
+
+  .play-layout[data-board-layout="chesscom"] .play-sidebar-controls .play-actions-bar .play-action-btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+}
+
+.play-layout[data-board-layout="chesscom"] cg-board {
+  border-radius: 4px;
+}
+
+/* ─── 3. Review Page (Chess.com Layout) ─────────────────────────────────────
+   Maximized board column, side controls docked in the right rail */
+@media (min-width: 1024px) {
+  .review-layout[data-board-layout="chesscom"] .review-container {
+    align-items: stretch;
+    height: auto;
+    max-height: calc(100vh - 6.5rem) !important;
+    overflow: hidden !important;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-board-wrapper {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-board-inner,
+  .review-layout[data-board-layout="chesscom"] .review-opp-bar,
+  .review-layout[data-board-layout="chesscom"] .review-user-bar {
+    max-width: min(calc(100vh - 12.5rem), 100%);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-board-controls {
+    display: none !important;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-side-col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    height: 100% !important;
+    max-height: calc(100vh - 6.5rem) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    align-self: stretch !important;
+    padding-right: 0.375rem;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(125, 118, 112, 0.45) transparent;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-sidebar-controls {
+    display: flex !important;
+  }
+}
+
+.review-layout[data-board-layout="chesscom"] cg-board {
+  border-radius: 4px;
+}
+
+/* ─── 4. Lab Page (Chess.com Layout) ────────────────────────────────────────
+   Maximized board column, controls and FEN card docked in right rail */
+@media (min-width: 1024px) {
+  .lab-layout[data-board-layout="chesscom"] .lab-header {
+    margin-bottom: 0.375rem;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-header .page-sub {
+    display: none;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-container {
+    align-items: stretch;
+    height: auto;
+    max-height: calc(100vh - 4.25rem) !important;
+    overflow: hidden !important;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-col {
+    max-width: none !important;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-wrapper {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-inner {
+    max-width: min(calc(100vh - 5.5rem), 100%);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-controls,
+  .lab-layout[data-board-layout="chesscom"] .lab-board-fen {
+    display: none !important;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-sidebar-controls,
+  .lab-layout[data-board-layout="chesscom"] .lab-sidebar-fen {
+    display: block !important;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-side-col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    height: 100% !important;
+    max-height: calc(100vh - 4.25rem) !important;
+    overflow-y: auto !important;
+    align-self: stretch !important;
+    padding-right: 0.25rem;
+  }
+}
+
+.lab-layout[data-board-layout="chesscom"] cg-board {
+  border-radius: 4px;
+}

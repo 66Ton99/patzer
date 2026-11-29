@@ -56,18 +56,18 @@ export default function CapturedPieces({ fen, side, size = 'sm' }: Props) {
   const material = (set: Record<string, number>) => Object.entries(set).reduce((sum, [k, n]) => sum + (VALUE[k] ?? 0) * n, 0);
   const mat = material(own) - material(opp);
 
-  const sizeCls = size === 'sm' ? 'text-xl' : 'text-3xl';
-  if (captured.length === 0 && mat <= 0) return <div className="h-6" />;
+  const sizeCls = size === 'sm' ? 'text-sm sm:text-base' : 'text-xl sm:text-2xl';
+  if (captured.length === 0 && mat <= 0) return null;
 
   return (
-    <div className="flex items-center gap-1 overflow-hidden">
+    <div className="flex items-center gap-1 overflow-hidden leading-none select-none">
       <div className={`flex flex-wrap gap-0 leading-none ${sizeCls}`}>
         {captured.map((p, i) => (
-          <span key={i} className="-ml-1 first:ml-0">{p.sym}</span>
+          <span key={i} className="-ml-0.5 first:ml-0 opacity-85">{p.sym}</span>
         ))}
       </div>
       {mat > 0 && (
-        <span className="ml-1 rounded bg-accent-500/15 px-1.5 py-0.5 text-[11px] font-mono font-bold text-accent-700 dark:text-accent-300">
+        <span className="ml-1 rounded bg-black/15 dark:bg-white/15 px-1 py-0.5 text-[10px] font-mono font-bold leading-none">
           +{mat}
         </span>
       )}

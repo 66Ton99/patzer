@@ -22,6 +22,7 @@ import { soundForMove, inferMoveFlagsFromSan } from '../lib/sounds';
 import { api } from '../api';
 import { withBusyRetry } from '../lib/busyRetry';
 import { useAuth } from '../state/auth';
+import { useBoardLayout } from '../lib/useBoardLayout';
 import { parseFromPosition, playFromPosition, playFromUrl } from '../lib/fromPosition';
 import type { AnalysisResult, AnalyzedMove, KeyMomentSummary, PhaseSplit } from '../types';
 
@@ -62,6 +63,7 @@ export default function GameAnalyzer() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [layout] = useBoardLayout();
   const gameId = Number(id);
 
   const { data, refetch, isLoading } = useQuery({
@@ -309,8 +311,42 @@ export default function GameAnalyzer() {
   const eco = analysis?.opening_eco ?? data.game.eco ?? null;
   const openingName = analysis?.opening_name ?? data.game.opening_name ?? null;
 
+  const renderStepDeck = (extraClass: string) => (
+    <div className={extraClass}>
+      <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm shadow-soft dark:bg-chesscom-800">
+        <div className="min-w-0 truncate text-chesscom-500">
+          {move ? (
+            <>
+              <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {move.san}</span>
+              {move.best_move_san && move.best_move_san !== move.san && (
+                <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
+              )}
+            </>
+          ) : <span className="italic">{t('review.startingPosition')}</span>}
+        </div>
+        <div className="font-mono text-base font-semibold tabular-nums">
+          {fmtCp(currentEvalCp)}
+        </div>
+      </div>
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+        <button onClick={() => setPly(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
+        <button onClick={() => setPly((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
+        <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800 sm:h-12 sm:min-w-[5.5rem]">
+          {ply} / {positions.length - 1}
+        </div>
+        <button onClick={() => setPly((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
+        <button onClick={() => setPly(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-7xl">
+    <div
+      className={`review-layout review-layout-${layout} mx-auto pb-12 lg:pb-0 ${
+        layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none' : 'max-w-7xl'
+      }`}
+      data-board-layout={layout}
+    >
       <div className="mb-3 flex items-center justify-between gap-3">
         <Link to="/review" className="btn-ghost text-sm shrink-0"><ChevronLeft className="h-4 w-4" />{t('common.back')}</Link>
         <div className="min-w-0 truncate text-right text-sm text-chesscom-500">
@@ -322,30 +358,23 @@ export default function GameAnalyzer() {
       </div>
 
       {/* Workspace fits the fold on lg+: the flex row is capped by viewport
-          height; right rail scrolls inside itself (`overflow-y-auto` + `min-h-0`).
-          Page-level scroll is eliminated. */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:gap-5 lg:max-h-[calc(100vh-11rem)] lg:overflow-hidden">
-        {/* BOARD COLUMN — column itself is wide (max 760px). The BOARD element
-            is what's capped by viewport height (aspect-square keeps it square
-            while the height limit shrinks both dimensions). The eval graph
-            moved into the right rail to leave more vertical room here. */}
-        <div className="mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
-          <PlayerHeader
-            name={orientation === 'white' ? data.game.black : data.game.white}
-            accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
-            elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
-            side={orientation === 'white' ? 'black' : 'white'}
-            fen={pos?.fen ?? ''}
-          />
-          {/* Board sized so column fits in the workspace height. Chrome math:
-              workspace chrome (header + breadcrumb + page padding + footer) ≈
-              11rem; board-column chrome (top header + bottom header + eval row +
-              step controls) ≈ 13rem. Board side ≤ 100vh − 24rem keeps the whole
-              column flush. `aspect-square` makes height = width. */}
-          <div className="relative my-2 flex items-stretch justify-center gap-2">
+          height; right rail scrolls inside itself (`overflow-y-auto` + `min-h-0`). */}
+      <div className="review-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
+        {/* BOARD COLUMN */}
+        <div className="review-board-col mx-auto w-full lg:mx-0 lg:flex-1">
+          <div className="review-opp-bar">
+            <PlayerHeader
+              name={orientation === 'white' ? data.game.black : data.game.white}
+              accuracy={orientation === 'white' ? analysis?.accuracy_black : analysis?.accuracy_white}
+              elo={orientation === 'white' ? analysis?.estimated_elo_black : analysis?.estimated_elo_white}
+              side={orientation === 'white' ? 'black' : 'white'}
+              fen={pos?.fen ?? ''}
+            />
+          </div>
+          <div className="review-board-wrapper relative my-1 flex items-stretch justify-center gap-2">
             <EvalBar cp={currentEvalCp} orientation={orientation} />
             <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} lg:max-w-[calc(100vh-24rem)]`}
+              className={`review-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${layout === 'chesscom' ? '' : 'lg:max-w-[calc(100vh-24rem)]'}`}
             >
               <ChessBoard
                 fen={pos?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'}
@@ -358,46 +387,25 @@ export default function GameAnalyzer() {
               )}
             </div>
           </div>
-          <PlayerHeader
-            name={orientation === 'white' ? data.game.white : data.game.black}
-            accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
-            elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
-            side={orientation}
-            fen={pos?.fen ?? ''}
-            highlighted
-          />
-
-          <div className="mt-2 flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm shadow-soft dark:bg-chesscom-800">
-            <div className="min-w-0 truncate text-chesscom-500">
-              {move ? (
-                <>
-                  <span className="font-medium text-chesscom-900 dark:text-chesscom-100">{ply % 2 === 1 ? t('review.sideShort.white') : t('review.sideShort.black')}: {move.san}</span>
-                  {move.best_move_san && move.best_move_san !== move.san && (
-                    <span className="ml-2 text-xs text-chesscom-400">{t('review.best', { san: move.best_move_san })}</span>
-                  )}
-                </>
-              ) : <span className="italic">{t('review.startingPosition')}</span>}
-            </div>
-            <div className="font-mono text-base font-semibold tabular-nums">
-              {fmtCp(currentEvalCp)}
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-center gap-1.5 sm:gap-2">
-            <button onClick={() => setPly(0)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.first')}><ChevronsLeft className="h-5 w-5" /></button>
-            <button onClick={() => setPly((p) => Math.max(0, p - 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.prev')}><ChevronLeft className="h-5 w-5" /></button>
-            <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-chesscom-100 px-3 text-sm font-mono tabular-nums dark:bg-chesscom-800 sm:h-12 sm:min-w-[5.5rem]">
-              {ply} / {positions.length - 1}
-            </div>
-            <button onClick={() => setPly((p) => Math.min(positions.length - 1, p + 1))} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.next')}><ChevronRight className="h-5 w-5" /></button>
-            <button onClick={() => setPly(positions.length - 1)} className="btn-secondary h-10 w-10 p-0 sm:h-12 sm:w-12" title={t('review.last')}><ChevronsRight className="h-5 w-5" /></button>
+          <div className="review-user-bar">
+            <PlayerHeader
+              name={orientation === 'white' ? data.game.white : data.game.black}
+              accuracy={orientation === 'white' ? analysis?.accuracy_white : analysis?.accuracy_black}
+              elo={orientation === 'white' ? analysis?.estimated_elo_white : analysis?.estimated_elo_black}
+              side={orientation}
+              fen={pos?.fen ?? ''}
+              highlighted
+            />
           </div>
 
+          {/* Under-board controls deck for Patzer layout */}
+          {renderStepDeck('review-board-controls mt-2 space-y-2')}
         </div>
 
-        {/* RIGHT RAIL — scrolls inside itself on lg+ so the page stays fixed.
-            `min-h-0` lets the flex child shrink below content height; without it
-            flex would force the page to grow. */}
-        <div className="min-w-0 space-y-3 lg:w-[380px] lg:flex-initial lg:max-w-md lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+        {/* RIGHT RAIL */}
+        <div className="review-side-col min-w-0 space-y-3 lg:w-[420px] lg:flex-initial lg:max-w-lg lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          {/* Controls deck docked in sidebar for Chess.com layout on lg+ */}
+          {renderStepDeck('review-sidebar-controls hidden lg:flex flex-col gap-2')}
           {!analysis && (
             <button onClick={() => analyze(requestedDepth, false)} disabled={analyzing} className="btn-primary w-full">
               <Sparkles className="h-4 w-4" />

@@ -31,6 +31,7 @@ export interface Profile {
   tts_pitch: number;
   board_theme: string;
   piece_set: string;
+  board_layout?: string;
 }
 
 export interface AuthedUser extends User {

@@ -266,3 +266,46 @@ cg-board square.last-move.premove-dest {
     animation: none;
   }
 }
+
+@import './chesscom.css';
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   Patzer Layout Defaults
+   ═════════════════════════════════════════════════════════════════════════════ */
+.app-shell[data-app-layout="patzer"] .app-layout {
+  flex-direction: column;
+}
+
+.app-shell[data-app-layout="patzer"] .app-language-select {
+  display: none !important;
+}
+
+.play-layout[data-board-layout="patzer"] .play-board-col {
+  max-width: 860px;
+}
+
+.play-layout[data-board-layout="patzer"] .play-board-inner,
+.play-layout[data-board-layout="patzer"] .play-opp-bar,
+.play-layout[data-board-layout="patzer"] .play-user-bar {
+  max-width: min(calc(100vh - 15rem), 840px);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.play-layout[data-board-layout="patzer"] .play-sidebar-controls {
+  display: none !important;
+}
+
+.review-layout[data-board-layout="patzer"] .review-sidebar-controls {
+  display: none !important;
+}
+
+.lab-layout[data-board-layout="patzer"] .lab-board-col {
+  max-width: 640px;
+}
+
+.lab-layout[data-board-layout="patzer"] .lab-sidebar-controls,
+.lab-layout[data-board-layout="patzer"] .lab-sidebar-fen {
+  display: none !important;
+}
+

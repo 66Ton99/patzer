@@ -28,7 +28,8 @@ const SCHEMA = [
     tts_pitch REAL NOT NULL DEFAULT 1.0,
     board_theme TEXT NOT NULL DEFAULT 'wood',
     piece_set TEXT NOT NULL DEFAULT 'cburnett',
-    site_theme TEXT NOT NULL DEFAULT 'auto'
+    site_theme TEXT NOT NULL DEFAULT 'auto',
+    board_layout TEXT NOT NULL DEFAULT 'patzer'
   )`,
   `CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY,
@@ -140,6 +141,8 @@ ensureColumn('profiles', 'sound_set', `TEXT NOT NULL DEFAULT 'classic'`);
 // Move / capture / castle sounds: 'classic' = the synthesized wood knocks
 // (default, unchanged), 'board' = recordings of real pieces on a board.
 ensureColumn('profiles', 'move_sound_set', `TEXT NOT NULL DEFAULT 'classic'`);
+ensureColumn('profiles', 'board_layout', `TEXT NOT NULL DEFAULT 'patzer'`);
+db.prepare("UPDATE profiles SET board_layout = 'patzer' WHERE board_layout NOT IN ('patzer', 'chesscom')").run();
 ensureColumn('games', 'opponent_user_id', `INTEGER REFERENCES users(id) ON DELETE SET NULL`);
 // PvP clock persistence — without these a refresh during a blitz game silently
 // reset both clocks to the time control's initial. last_move_at is needed so

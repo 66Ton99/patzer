@@ -11,6 +11,7 @@ import GitHubStar from './GitHubStar';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage } from '../lib/languages';
 import { endSession } from '../lib/logout';
+import { useBoardLayout } from '../lib/useBoardLayout';
 
 // v4.0.0 Layout — chess.com-style horizontal top bar.
 // Replaces the v3 narrow left rail. The dark sage navbar (`bg-chesscom-900`)
@@ -51,6 +52,24 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     await refresh();
     nav('/login');
   }
+
+  const [layout] = useBoardLayout();
+
+  const footerContent = (
+    <div className="flex items-center justify-center gap-2">
+      {version && (
+        <button
+          onClick={() => setShowChangelog(true)}
+          className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
+          title={t('common.viewChangelog')}
+        >
+          Patzer v{version}
+        </button>
+      )}
+      {version && <span aria-hidden="true">·</span>}
+      <GitHubStar />
+    </div>
+  );
 
   // The pills keep their titles in every language, so on a laptop (and more
   // so for an admin, or in German or Bulgarian) they can be wider than the
@@ -152,22 +171,29 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-panel dark:bg-chesscom-950">
+    <div
+      className={cn(
+        'app-shell min-h-screen flex flex-col bg-panel dark:bg-chesscom-950',
+        `app-shell-${layout}`,
+      )}
+      data-app-layout={layout}
+    >
       <UpdateNotice />
-      {/* Top bar — dark sage, horizontal nav. */}
-      <header className="sticky top-0 z-30 bg-chesscom-900 text-white shadow-soft">
-        <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-2 px-3 sm:px-6">
-          <NavLink to="/" className="flex shrink-0 items-center gap-2">
-            <LogoMark size={28} />
-            <span className="hidden text-base font-bold tracking-tight sm:inline">{t('app.name')}</span>
-          </NavLink>
+      <div className="app-layout flex flex-col flex-1 min-h-screen">
+        {/* Top bar (Patzer) / Left rail (Chess.com) */}
+        <header className="app-header sticky top-0 z-30 bg-chesscom-900 text-white shadow-soft">
+          <div className="app-header-inner mx-auto flex h-14 max-w-[1920px] items-center gap-2 px-3 sm:px-6">
+            <NavLink to="/" className="app-logo flex shrink-0 items-center gap-2">
+              <LogoMark size={28} />
+              <span className="app-logo-text hidden text-base font-bold tracking-tight sm:inline">{t('app.name')}</span>
+            </NavLink>
 
           {/* Desktop nav */}
-          <nav className="ml-4 hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
-            <div className="relative flex min-w-0 items-center">
+          <nav className="app-header-nav ml-4 hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
+            <div className="app-nav-scroll-wrap relative flex min-w-0 items-center">
               {navMore.left && navScrollButton('left')}
               {/* No scrollbar: it would squeeze the pills inside the 56px bar. The arrows show there is more. */}
-              <div ref={navScrollRef} className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div ref={navScrollRef} className="nav-pill-strip flex min-w-0 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <NavPill to="/" icon={Home} label={t('app.home')} />
                 <NavPill to="/play" icon={Swords} label={t('home.playTitle')} />
                 <NavPill to="/review" icon={BookOpen} label={t('home.reviewTitle')} />
@@ -243,35 +269,31 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             )}
           </nav>
 
-          <div className="flex flex-1 items-center justify-end gap-2 md:flex-none">
+          <div className="app-header-cluster flex flex-1 items-center justify-end gap-2 md:flex-none">
             {/* Command palette quick-trigger — visible cue for ⌘K. */}
             {onOpenPalette && (
               <button
                 onClick={onOpenPalette}
-                className="hidden shrink-0 items-center gap-2 rounded-md border border-chesscom-700 bg-chesscom-800/70 px-2.5 py-1.5 text-xs text-chesscom-300 hover:bg-chesscom-800 hover:text-white sm:inline-flex"
+                className="app-search-btn hidden shrink-0 items-center gap-2 rounded-md border border-chesscom-700 bg-chesscom-800/70 px-2.5 py-1.5 text-xs text-chesscom-300 hover:bg-chesscom-800 hover:text-white sm:inline-flex"
                 title={t('palette.open')}
               >
-                <Search className="h-3.5 w-3.5" />
-                <span className="hidden min-[1800px]:inline">{t('palette.search', { defaultValue: 'Search' })}</span>
-                <kbd className="hidden rounded border border-chesscom-700 px-1 font-mono text-[11px] text-chesscom-300 min-[1800px]:inline">⌘K</kbd>
+                <Search className="h-3.5 w-3.5 shrink-0" />
+                <span className="app-search-label hidden min-[1800px]:inline truncate">{t('palette.search', { defaultValue: 'Search' })}</span>
+                <kbd className="app-search-kbd ml-auto hidden rounded border border-chesscom-700 px-1 font-mono text-[11px] text-chesscom-300 min-[1800px]:inline">⌘K</kbd>
               </button>
             )}
             {onOpenShortcuts && (
               <button
                 onClick={onOpenShortcuts}
-                className="hidden shrink-0 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white min-[1800px]:inline-flex"
+                className="app-shortcuts-btn hidden shrink-0 items-center gap-2 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white min-[1800px]:inline-flex"
                 title={t('shortcuts.title', { defaultValue: 'Keyboard shortcuts' })}
               >
-                <Keyboard className="h-4 w-4" />
+                <Keyboard className="h-4 w-4 shrink-0" />
+                <span className="app-shortcuts-label hidden text-xs">{t('shortcuts.title', { defaultValue: 'Shortcuts' })}</span>
               </button>
             )}
-            {/* Language toggle — only on genuinely wide screens (2xl). Below
-                that the nav plus the user cluster already fill the bar, and
-                this was the first thing to hang off the right edge on a
-                laptop. Nothing becomes unreachable: the switch is in
-                Settings, in the command palette (⌘K → "Switch to …") and in
-                the mobile drawer. */}
-            <div className="hidden shrink-0 rounded-lg border border-chesscom-700 bg-chesscom-800 p-0.5 text-xs min-[1800px]:flex">
+            {/* Language toggle button strip for Patzer layout */}
+            <div className="app-lang-buttons hidden shrink-0 rounded-lg border border-chesscom-700 bg-chesscom-800 p-0.5 text-xs min-[1800px]:flex">
               {LANGUAGES.map((l) => (
                 <button
                   key={l.code}
@@ -281,14 +303,17 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               ))}
             </div>
 
+            {/* Language dropdown select for Chess.com layout left rail */}
+            <LanguageSelect className="app-language-select hidden shrink-0" />
+
             {/* User chip */}
             <NavLink
               to="/settings"
-              className="hidden shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-chesscom-800 sm:flex"
+              className="app-user-chip hidden shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-chesscom-800 sm:flex"
               title={`${user?.profile.display_name ?? ''} @${user?.username ?? ''}`}
             >
               <span className="text-lg leading-none">{user?.profile.avatar_emoji ?? '♟'}</span>
-              <div className="hidden max-w-[10rem] text-right text-xs leading-tight xl:block">
+              <div className="hidden max-w-[10rem] text-left text-xs leading-tight xl:block">
                 <div className="truncate font-medium">{user?.profile.display_name}</div>
                 <div className="truncate text-[11px] text-chesscom-400">@{user?.username}</div>
               </div>
@@ -296,18 +321,19 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
 
             <NavLink
               to="/settings"
-              className="hidden shrink-0 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white xl:inline-flex"
+              className="app-settings-btn hidden shrink-0 items-center gap-2 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white xl:inline-flex"
               title={t('common.settings')}
             >
-              <SettingsIcon className="h-4 w-4" />
+              <SettingsIcon className="h-4 w-4 shrink-0" />
+              <span className="app-settings-label hidden text-xs">{t('common.settings')}</span>
             </NavLink>
 
             <button
               onClick={logout}
-              className="hidden shrink-0 items-center gap-1.5 rounded-md border border-chesscom-700 bg-chesscom-800/50 px-2.5 py-1.5 text-sm text-chesscom-200 hover:border-bad/60 hover:bg-bad/15 hover:text-white sm:inline-flex"
+              className="app-logout-btn hidden shrink-0 items-center gap-1.5 rounded-md border border-chesscom-700 bg-chesscom-800/50 px-2.5 py-1.5 text-sm text-chesscom-200 hover:border-bad/60 hover:bg-bad/15 hover:text-white sm:inline-flex"
               title={t('common.logout')}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4 shrink-0" />
               <span className="hidden xl:inline">{t('common.logout')}</span>
             </button>
 
@@ -318,6 +344,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             >
               <Menu className="h-5 w-5" />
             </button>
+          </div>
+
+          {/* Left menu bottom footer: active when in Chess.com layout */}
+          <div className="app-nav-footer mt-auto hidden w-full border-t border-chesscom-700/60 pt-2 pb-1 text-center text-xs text-chesscom-400">
+            {footerContent}
           </div>
         </div>
       </header>
@@ -380,31 +411,45 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
         </>
       )}
 
-      {/* Main content */}
-      <main className="flex-1">
-        <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
-          <Outlet />
-        </div>
-      </main>
+        {/* Main content wrapper */}
+        <div className="app-main-area flex-1 flex flex-col min-w-0">
+          <main className="app-main flex-1">
+            <div className="app-main-container mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+              <Outlet />
+            </div>
+          </main>
 
-      {/* Footer with version chip and the one place the repo is advertised. */}
-      <footer className="border-t border-chesscom-200 bg-white px-3 py-2 text-xs text-chesscom-400 dark:border-chesscom-800 dark:bg-chesscom-900">
-        <div className="flex items-center justify-center gap-2">
-          {version && (
-            <button
-              onClick={() => setShowChangelog(true)}
-              className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
-              title={t('common.viewChangelog')}
-            >
-              Patzer v{version}
-            </button>
-          )}
-          {version && <span aria-hidden="true">·</span>}
-          <GitHubStar />
+          {/* Footer with version chip and the one place the repo is advertised. */}
+          <footer className="app-footer border-t border-chesscom-200 bg-white px-3 py-2 text-xs text-chesscom-400 dark:border-chesscom-800 dark:bg-chesscom-900">
+            {footerContent}
+          </footer>
         </div>
-      </footer>
+      </div>
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
+    </div>
+  );
+}
+
+function LanguageSelect({ className = '' }: { className?: string }) {
+  const { i18n } = useTranslation();
+  const uiLang = normalizeLanguage(i18n.language);
+
+  return (
+    <div className={cn('relative', className)}>
+      <select
+        value={uiLang}
+        onChange={(e) => i18n.changeLanguage(e.target.value)}
+        aria-label="Language"
+        className="w-full appearance-none rounded-md border border-chesscom-700 bg-chesscom-800 py-1.5 pl-2.5 pr-7 text-xs font-medium text-chesscom-200 hover:text-white focus:outline-hidden focus:ring-1 focus:ring-gold-500 cursor-pointer"
+      >
+        {LANGUAGES.map((l) => (
+          <option key={l.code} value={l.code} className="bg-chesscom-900 text-white">
+            {l.native} ({l.short})
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-chesscom-400" />
     </div>
   );
 }
