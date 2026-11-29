@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download, Trophy, Frown, Equal, BookOpen, Inbox, Settings as SettingsIcon, Star, Search, X } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
-import { useBoardLayout } from '../lib/useBoardLayout';
 import { fmtAccuracy, fmtTimeControl } from '../lib/utils';
 import { cn } from '../lib/utils';
 import type { GameRow } from '../types';
@@ -13,7 +12,6 @@ import type { GameRow } from '../types';
 type ImportSource = 'chesscom' | 'lichess';
 
 export default function Review() {
-  const [layout] = useBoardLayout();
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -67,7 +65,7 @@ export default function Review() {
   }
 
   return (
-    <div className={`mx-auto ${layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none px-1 sm:px-3' : 'max-w-5xl'} space-y-5`}>
+    <div className="mx-auto max-w-5xl space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-h1">{t('review.title')}</h1>
