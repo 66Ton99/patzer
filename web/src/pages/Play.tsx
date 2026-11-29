@@ -954,17 +954,63 @@ export default function Play() {
     : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
     : <span className="text-ink-500">{t('play.thinking')}</span>;
 
+  const renderControlsDeck = (extraClass = '') => (
+    <div className={`play-controls-deck ${extraClass}`}>
+      {/* Rewind nav — visible once at least one move has been played */}
+      {phase !== 'setup' && positions.length > 1 && (
+        <div className="play-rewind-bar mt-3 hidden items-center justify-center gap-1.5 sm:gap-2 lg:flex">
+          <button onClick={() => setBrowseIndex(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
+          <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
+          <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
+            {(browseIndex ?? liveIndex)} / {liveIndex}
+          </div>
+          <button onClick={stepForward} disabled={!isBrowsing} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindNext')}><ChevronRight className="h-5 w-5" /></button>
+          <button onClick={goToLive} disabled={!isBrowsing} className={`h-10 px-3 text-sm sm:h-11 sm:px-4 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={t('play.rewindLive')}>
+            {isBrowsing ? <><Radio className="h-4 w-4" />{t('play.rewindLive')}</> : <ChevronsRight className="h-5 w-5" />}
+          </button>
+        </div>
+      )}
+
+      {phase === 'playing' && (
+        <div className="play-actions-bar mt-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
+          <div className="play-status text-sm">{statusNode}</div>
+          <div className="play-action-btns flex flex-wrap gap-2">
+            <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
+              <FlipVertical2 className="h-4 w-4" />
+            </button>
+            <button onClick={cycleLayout} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.layoutSwitch', { defaultValue: 'Switch layout' })}>
+              <LayoutGrid className="h-4 w-4" />
+              <span className="hidden xl:inline text-xs opacity-80">{layout === 'chesscom' ? 'Chess.com' : layout === 'lichess' ? 'Lichess' : 'Patzer'}</span>
+            </button>
+            {isPvP && (
+              <>
+                <button onClick={offerDraw} disabled={drawOffer !== null} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.offerDraw')}>
+                  <Handshake className="h-4 w-4" />{t('play.offerDraw')}
+                </button>
+                <button onClick={requestTakeback} disabled={takeback !== null || moves.length === 0} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.takeback')}>
+                  <Undo2 className="h-4 w-4" />{t('play.takeback')}
+                </button>
+              </>
+            )}
+            <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
+              {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
+              {t('play.hint')}
+            </button>
+            <button onClick={resign} className="btn-danger h-11 px-3 text-sm sm:px-4"><Flag className="h-4 w-4" />{t('play.resign')}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div
       className={`play-layout play-layout-${layout} mx-auto pb-24 lg:pb-0 ${layout === 'chesscom' ? 'max-w-[1440px]' : layout === 'lichess' ? 'max-w-[1360px]' : 'max-w-7xl'}`}
       data-board-layout={layout}
     >
-      <div className="play-container flex flex-col gap-4 lg:flex-row lg:gap-6">
-        {/* BOARD COLUMN — full width on lg+ (max 760px in patzer layout). The BOARD ELEMENT
-            below uses aspect-square + a viewport-height-aware max-width so the
-            board shrinks vertically on short screens without making the
-            column itself narrow. */}
-        <div className="play-board-col mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
+      <div className="play-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
+        {/* BOARD COLUMN — responsive per layout */}
+        <div className="play-board-col mx-auto w-full lg:mx-0 lg:flex-1">
           {/* Alerts & Socket status */}
           <div className="play-alerts">
             {!connected && phase === 'playing' && (
@@ -1008,12 +1054,12 @@ export default function Play() {
 
           {/* Board wrapper */}
           <div className="play-board-wrapper my-2 flex justify-center">
-            {/* `aspect-square` + `lg:max-w-[calc(100vh-26rem)]` shrinks the
+            {/* `aspect-square` + layout-driven max-width shrinks the
                 board to fit the viewport height without narrowing the column.
                 Position:relative here so the badge children are anchored to
                 the board, not the outer flex container. */}
             <div
-              className={`play-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'} lg:max-w-[calc(100vh-26rem)]`}
+              className={`play-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'}`}
             >
               <ChessBoard
                 fen={displayedFen}
@@ -1059,53 +1105,9 @@ export default function Play() {
             <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />
           </div>
 
-          {/* Controls Deck (Rewind Nav + Action Buttons) */}
-          <div className="play-controls-deck">
-            {/* Rewind nav — visible once at least one move has been played */}
-            {phase !== 'setup' && positions.length > 1 && (
-              <div className="play-rewind-bar mt-3 hidden items-center justify-center gap-1.5 sm:gap-2 lg:flex">
-                <button onClick={() => setBrowseIndex(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
-                <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
-                <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
-                  {(browseIndex ?? liveIndex)} / {liveIndex}
-                </div>
-                <button onClick={stepForward} disabled={!isBrowsing} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindNext')}><ChevronRight className="h-5 w-5" /></button>
-                <button onClick={goToLive} disabled={!isBrowsing} className={`h-10 px-3 text-sm sm:h-11 sm:px-4 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={t('play.rewindLive')}>
-                  {isBrowsing ? <><Radio className="h-4 w-4" />{t('play.rewindLive')}</> : <ChevronsRight className="h-5 w-5" />}
-                </button>
-              </div>
-            )}
+          {/* Under-board controls deck for Patzer layout */}
+          {renderControlsDeck('play-board-controls')}
 
-            {phase === 'playing' && (
-              <div className="play-actions-bar mt-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
-                <div className="play-status text-sm">{statusNode}</div>
-                <div className="play-action-btns flex flex-wrap gap-2">
-                  <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
-                    <FlipVertical2 className="h-4 w-4" />
-                  </button>
-                  <button onClick={cycleLayout} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.layoutSwitch', { defaultValue: 'Switch layout' })}>
-                    <LayoutGrid className="h-4 w-4" />
-                    <span className="hidden xl:inline text-xs opacity-80">{layout === 'chesscom' ? 'Chess.com' : layout === 'lichess' ? 'Lichess' : 'Patzer'}</span>
-                  </button>
-                  {isPvP && (
-                    <>
-                      <button onClick={offerDraw} disabled={drawOffer !== null} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.offerDraw')}>
-                        <Handshake className="h-4 w-4" />{t('play.offerDraw')}
-                      </button>
-                      <button onClick={requestTakeback} disabled={takeback !== null || moves.length === 0} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.takeback')}>
-                        <Undo2 className="h-4 w-4" />{t('play.takeback')}
-                      </button>
-                    </>
-                  )}
-                  <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
-                    {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
-                    {t('play.hint')}
-                  </button>
-                  <button onClick={resign} className="btn-danger h-11 px-3 text-sm sm:px-4"><Flag className="h-4 w-4" />{t('play.resign')}</button>
-                </div>
-              </div>
-            )}
-          </div>
           {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
           {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
 
@@ -1144,6 +1146,9 @@ export default function Play() {
               <MovesList moves={moves} />
             </div>
           </div>
+
+          {/* Sidebar controls deck for Chess.com and LiChess layouts */}
+          {renderControlsDeck('play-sidebar-controls hidden lg:flex')}
 
           {/* Compact pill in side panel after the user dismisses the modal — lets
               them re-open it later without having to leave the page. */}

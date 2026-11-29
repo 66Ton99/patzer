@@ -11,6 +11,7 @@ import GitHubStar from './GitHubStar';
 import { LogoMark, LogoLockup } from './Logo';
 import { LANGUAGES, normalizeLanguage } from '../lib/languages';
 import { endSession } from '../lib/logout';
+import { useBoardLayout } from '../lib/useBoardLayout';
 
 // v4.0.0 Layout — chess.com-style horizontal top bar.
 // Replaces the v3 narrow left rail. The dark sage navbar (`bg-chesscom-900`)
@@ -27,6 +28,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   const { t, i18n } = useTranslation();
   const uiLang = normalizeLanguage(i18n.language);
   const { user, refresh } = useAuth();
+  const [layout] = useBoardLayout();
   const nav = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
@@ -152,22 +154,23 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-panel dark:bg-chesscom-950">
+    <div className={cn("app-shell flex min-h-screen flex-col bg-panel dark:bg-chesscom-950", `app-shell-${layout}`)} data-app-layout={layout}>
       <UpdateNotice />
-      {/* Top bar — dark sage, horizontal nav. */}
-      <header className="sticky top-0 z-30 bg-chesscom-900 text-white shadow-soft">
-        <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-2 px-3 sm:px-6">
-          <NavLink to="/" className="flex shrink-0 items-center gap-2">
-            <LogoMark size={28} />
-            <span className="hidden text-base font-bold tracking-tight sm:inline">{t('app.name')}</span>
-          </NavLink>
+      <div className="app-layout flex flex-1 min-h-0 flex-col">
+        {/* Navigation chrome: Top bar in Patzer/LiChess; Left rail sidebar in Chess.com */}
+        <header className="app-header sticky top-0 z-30 bg-chesscom-900 text-white shadow-soft">
+          <div className="app-header-inner mx-auto flex h-14 max-w-[1920px] items-center gap-2 px-3 sm:px-6">
+            <NavLink to="/" className="app-logo flex shrink-0 items-center gap-2">
+              <LogoMark size={28} />
+              <span className="app-logo-text hidden text-base font-bold tracking-tight sm:inline">{t('app.name')}</span>
+            </NavLink>
 
           {/* Desktop nav */}
-          <nav className="ml-4 hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
-            <div className="relative flex min-w-0 items-center">
+          <nav className="app-header-nav ml-4 hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
+            <div className="app-nav-scroll-wrap relative flex min-w-0 items-center">
               {navMore.left && navScrollButton('left')}
               {/* No scrollbar: it would squeeze the pills inside the 56px bar. The arrows show there is more. */}
-              <div ref={navScrollRef} className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div ref={navScrollRef} className="nav-pill-strip flex min-w-0 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <NavPill to="/" icon={Home} label={t('app.home')} />
                 <NavPill to="/play" icon={Swords} label={t('home.playTitle')} />
                 <NavPill to="/review" icon={BookOpen} label={t('home.reviewTitle')} />
@@ -243,7 +246,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             )}
           </nav>
 
-          <div className="flex flex-1 items-center justify-end gap-2 md:flex-none">
+          <div className="app-header-cluster flex flex-1 items-center justify-end gap-2 md:flex-none">
             {/* Command palette quick-trigger — visible cue for ⌘K. */}
             {onOpenPalette && (
               <button
@@ -380,29 +383,32 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
         </>
       )}
 
-      {/* Main content */}
-      <main className="flex-1">
-        <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
-          <Outlet />
-        </div>
-      </main>
+      {/* Main content wrapper */}
+      <div className="app-main-area flex-1 flex flex-col min-w-0">
+        <main className="app-main flex-1">
+          <div className="app-main-container mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+            <Outlet />
+          </div>
+        </main>
 
-      {/* Footer with version chip and the one place the repo is advertised. */}
-      <footer className="border-t border-chesscom-200 bg-white px-3 py-2 text-xs text-chesscom-400 dark:border-chesscom-800 dark:bg-chesscom-900">
-        <div className="flex items-center justify-center gap-2">
-          {version && (
-            <button
-              onClick={() => setShowChangelog(true)}
-              className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
-              title={t('common.viewChangelog')}
-            >
-              Patzer v{version}
-            </button>
-          )}
-          {version && <span aria-hidden="true">·</span>}
-          <GitHubStar />
-        </div>
-      </footer>
+        {/* Footer with version chip and the one place the repo is advertised. */}
+        <footer className="app-footer border-t border-chesscom-200 bg-white px-3 py-2 text-xs text-chesscom-400 dark:border-chesscom-800 dark:bg-chesscom-900">
+          <div className="flex items-center justify-center gap-2">
+            {version && (
+              <button
+                onClick={() => setShowChangelog(true)}
+                className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
+                title={t('common.viewChangelog')}
+              >
+                Patzer v{version}
+              </button>
+            )}
+            {version && <span aria-hidden="true">·</span>}
+            <GitHubStar />
+          </div>
+        </footer>
+      </div>
+      </div>
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
     </div>

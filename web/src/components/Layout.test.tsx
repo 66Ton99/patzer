@@ -16,8 +16,10 @@ vi.mock('./GitHubStar', () => ({ default: () => null }));
 import i18n from '../i18n';
 import Layout from './Layout';
 import { LANGUAGE_CODES } from '../lib/languages';
+import { LAYOUT_STORAGE_KEY } from '../lib/useBoardLayout';
 
 beforeEach(async () => {
+  localStorage.clear();
   auth.role = 'user';
   await i18n.changeLanguage('en');
 });
@@ -108,3 +110,30 @@ describe('desktop navigation that does not fit', () => {
     expect(scrolled).toContain(lab);
   });
 });
+
+describe('layout shell classes and attributes', () => {
+  it('renders default patzer layout on app-shell', () => {
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const shell = container.querySelector('.app-shell');
+    expect(shell).toBeTruthy();
+    expect(shell?.getAttribute('data-app-layout')).toBe('patzer');
+    expect(shell?.classList.contains('app-shell-patzer')).toBe(true);
+  });
+
+  it('renders chesscom layout on app-shell when set in localStorage', () => {
+    localStorage.setItem(LAYOUT_STORAGE_KEY, 'chesscom');
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const shell = container.querySelector('.app-shell');
+    expect(shell?.getAttribute('data-app-layout')).toBe('chesscom');
+    expect(shell?.classList.contains('app-shell-chesscom')).toBe(true);
+  });
+
+  it('renders lichess layout on app-shell when set in localStorage', () => {
+    localStorage.setItem(LAYOUT_STORAGE_KEY, 'lichess');
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const shell = container.querySelector('.app-shell');
+    expect(shell?.getAttribute('data-app-layout')).toBe('lichess');
+    expect(shell?.classList.contains('app-shell-lichess')).toBe(true);
+  });
+});
+
