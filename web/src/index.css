@@ -462,7 +462,7 @@ cg-board square.last-move.premove-dest {
   .play-layout[data-board-layout="chesscom"] .play-board-inner,
   .play-layout[data-board-layout="chesscom"] .play-opp-bar,
   .play-layout[data-board-layout="chesscom"] .play-user-bar {
-    max-width: min(calc(100vh - 6.75rem), 100%);
+    max-width: min(calc(100vh - 9rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
@@ -542,6 +542,86 @@ cg-board square.last-move.premove-dest {
 .play-layout[data-board-layout="chesscom"] cg-board {
   border-radius: 4px;
 }
+
+/* ─── 2. Chess.com Review Layout ─────────────────────────────────────────────
+   Maximized board column, side controls docked in the right rail */
+@media (min-width: 1024px) {
+  .review-layout[data-board-layout="chesscom"] .review-container {
+    align-items: stretch;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-board-inner,
+  .review-layout[data-board-layout="chesscom"] .review-opp-bar,
+  .review-layout[data-board-layout="chesscom"] .review-user-bar {
+    max-width: min(calc(100vh - 11.5rem), 100%);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-board-controls {
+    display: none !important;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-side-col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    max-height: calc(100vh - 5.5rem) !important;
+    overflow-y: auto !important;
+    align-self: stretch !important;
+  }
+
+  .review-layout[data-board-layout="chesscom"] .review-sidebar-controls {
+    display: flex !important;
+  }
+}
+
+.review-layout[data-board-layout="chesscom"] cg-board {
+  border-radius: 4px;
+}
+
+/* ─── 3. Chess.com Lab Layout ────────────────────────────────────────────────
+   Maximized board column, analysis tools and FEN input in right rail */
+@media (min-width: 1024px) {
+  .lab-layout[data-board-layout="chesscom"] .lab-header {
+    margin-bottom: 0.5rem;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-header .page-sub {
+    display: none;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-container {
+    align-items: stretch;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-board-inner,
+  .lab-layout[data-board-layout="chesscom"] .lab-board-controls {
+    max-width: min(calc(100vh - 10.5rem), 100%);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .lab-layout[data-board-layout="chesscom"] .lab-side-col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    max-height: calc(100vh - 5.5rem) !important;
+    overflow-y: auto !important;
+    align-self: stretch !important;
+  }
+}
+
+.lab-layout[data-board-layout="chesscom"] cg-board {
+  border-radius: 4px;
+}
+
 
 
 

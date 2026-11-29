@@ -15,6 +15,7 @@ import ThreatPanel from '../components/ThreatPanel';
 import ExplorerPanel from '../components/ExplorerPanel';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
+import { useBoardLayout } from '../lib/useBoardLayout';
 import { parseFromPosition, playFromPosition, playFromUrl } from '../lib/fromPosition';
 
 interface AnalyzeLine {
@@ -41,6 +42,7 @@ interface HistoryEntry {
 export default function Lab() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [layout] = useBoardLayout();
 
   // Get the FEN from the hash location inside the current URI.
   // Hashes are client-only, therefore we're not scrambling anything up on the server side.
@@ -164,9 +166,40 @@ export default function Lab() {
     return [{ orig: best.uci.slice(0, 2), dest: best.uci.slice(2, 4), brush: 'paleBlue' as const }];
   }, [result]);
 
+  const renderFenCard = () => (
+    <div className="card space-y-2 p-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
+          {t('lab.fenLabel', { defaultValue: 'FEN / Position' })}
+        </h2>
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          value={fenInput}
+          onChange={(e) => setFenInput(e.target.value)}
+          placeholder={t('lab.fenPlaceholder', { defaultValue: 'Paste a FEN…' })}
+          className="input flex-1 font-mono text-xs"
+          spellCheck={false}
+        />
+        <button onClick={setFromFen} className="btn-secondary text-sm">
+          {t('lab.setFen', { defaultValue: 'Set' })}
+        </button>
+      </div>
+      {fenError && <div className="text-xs text-mistake">{fenError}</div>}
+      <div className="font-mono text-[11px] tabular-nums text-chesscom-400 break-all">
+        {fen}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div
+      className={`lab-layout lab-layout-${layout} mx-auto pb-12 lg:pb-0 ${
+        layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none' : 'max-w-7xl space-y-5'
+      }`}
+      data-board-layout={layout}
+    >
+      <header className="lab-header mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="page-h1 flex items-center gap-2">
             <Microscope className="h-6 w-6 text-board-dark" />
@@ -177,67 +210,62 @@ export default function Lab() {
           </p>
         </div>
         <div className="text-xs text-chesscom-500">
-          {turn === 'white'
-            ? t('lab.whiteToMove', { defaultValue: 'White to move' })
-            : t('lab.blackToMove', { defaultValue: 'Black to move' })}
+          <span className="rounded-full bg-chesscom-100 px-2.5 py-1 font-medium text-chesscom-700 dark:bg-chesscom-800 dark:text-chesscom-300">
+            {turn === 'white'
+              ? t('lab.whiteToMove', { defaultValue: 'White to move' })
+              : t('lab.blackToMove', { defaultValue: 'Black to move' })}
+          </span>
         </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="lab-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6 lg:max-h-[calc(100vh-4.5rem)] lg:overflow-hidden">
         {/* Board pane */}
-        <section className="space-y-3">
-          <div className={`mx-auto w-full max-w-[640px] board-theme-${user?.profile.board_theme ?? 'green'}`}>
-            <ChessBoard
-              key={tick === 0 ? 'init' : 'live'}
-              fen={fen}
-              orientation={orientation}
-              turnColor={turn}
-              movable
-              onMove={onMove}
-              arrows={arrows as never}
-              resetKey={tick}
-            />
+        <section className="lab-board-col mx-auto w-full lg:mx-0 lg:flex-1 space-y-2">
+          <div className="lab-board-wrapper flex justify-center my-1">
+            <div className={`lab-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${layout === 'chesscom' ? '' : 'max-w-[640px]'}`}>
+              <ChessBoard
+                key={tick === 0 ? 'init' : 'live'}
+                fen={fen}
+                orientation={orientation}
+                turnColor={turn}
+                movable
+                onMove={onMove}
+                arrows={arrows as never}
+                resetKey={tick}
+              />
+            </div>
           </div>
 
-          <div className="card space-y-2 p-3">
-            <div className="flex items-center gap-2">
-              <input
-                value={fenInput}
-                onChange={(e) => setFenInput(e.target.value)}
-                placeholder={t('lab.fenPlaceholder', { defaultValue: 'Paste a FEN…' })}
-                className="input flex-1 font-mono text-xs"
-                spellCheck={false}
-              />
-              <button onClick={setFromFen} className="btn-secondary text-sm">
-                {t('lab.setFen', { defaultValue: 'Set' })}
-              </button>
-            </div>
-            {fenError && <div className="text-xs text-mistake">{fenError}</div>}
-            <div className="flex flex-wrap items-center gap-2">
-              <button onClick={resetBoard} className="btn-ghost text-sm">
-                <RotateCcw className="h-4 w-4" />
-                {t('lab.reset', { defaultValue: 'Reset' })}
-              </button>
-              <button onClick={flip} className="btn-ghost text-sm">
-                <FlipVertical2 className="h-4 w-4" />
-                {t('lab.flip', { defaultValue: 'Flip board' })}
-              </button>
-              <div className="ml-auto font-mono text-[11px] tabular-nums text-chesscom-400">
-                {fen}
+          <div className="lab-board-controls card p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button onClick={resetBoard} className="btn-secondary h-9 px-3 text-xs">
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {t('lab.reset', { defaultValue: 'Reset' })}
+                </button>
+                <button onClick={flip} className="btn-secondary h-9 px-3 text-xs">
+                  <FlipVertical2 className="h-3.5 w-3.5" />
+                  {t('lab.flip', { defaultValue: 'Flip board' })}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                {playFrom ? (
+                  <Link to={playFromUrl(playFrom, orientation)} className="btn-primary h-9 px-3 text-xs">
+                    <Swords className="h-3.5 w-3.5" /> {t('lab.playFromHere')}
+                  </Link>
+                ) : turn === 'black' && (
+                  <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
+                )}
               </div>
             </div>
-            {playFrom ? (
-              <Link to={playFromUrl(playFrom, orientation)} className="btn-secondary w-full text-sm">
-                <Swords className="h-4 w-4" /> {t('lab.playFromHere')}
-              </Link>
-            ) : turn === 'black' && (
-              <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
-            )}
           </div>
+
+          {layout === 'patzer' && renderFenCard()}
         </section>
 
         {/* Analysis pane */}
-        <aside className="space-y-3">
+        <aside className="lab-side-col min-w-0 space-y-3 lg:w-[420px] lg:flex-initial lg:max-w-lg lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          {layout === 'chesscom' && renderFenCard()}
           <div className="card p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
