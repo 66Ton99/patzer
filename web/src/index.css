@@ -268,7 +268,7 @@ cg-board square.last-move.premove-dest {
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
-   Global Application Layout Themes (Patzer / Chess.com / LiChess)
+   Global Application Layout Themes (Patzer / Chess.com)
    Applies across ALL pages via data-app-layout on the Layout root.
    JS logic is 100% shared; changes are purely HTML structure & CSS presentation.
    Patzer original brand colors, themes, audio, and gameplay mechanics are preserved.
@@ -424,32 +424,8 @@ cg-board square.last-move.premove-dest {
   }
 }
 
-/* ─── 3. LiChess Layout ──────────────────────────────────────────────────────
-   Compact minimal top navigation bar (40px) to maximize screen area. */
-.app-shell[data-app-layout="lichess"] .app-header {
-  background: #161512;
-  box-shadow: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.app-shell[data-app-layout="lichess"] .app-header .app-header-inner {
-  height: 2.5rem; /* 40px instead of 56px */
-}
-
-.app-shell[data-app-layout="lichess"] .app-header-nav a {
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
-  font-size: 0.8125rem;
-}
-
-.app-shell[data-app-layout="lichess"] .app-main-container {
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
-}
-
-
 /* ═════════════════════════════════════════════════════════════════════════════
-   Play Page Specific Layout Rules (Patzer / Chess.com / LiChess)
+   Play Page Specific Layout Rules (Patzer / Chess.com)
    ═════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── 1. Patzer Play Layout ──────────────────────────────────────────────────
@@ -567,125 +543,5 @@ cg-board square.last-move.premove-dest {
   border-radius: 4px;
 }
 
-/* ─── 3. LiChess Play Layout ─────────────────────────────────────────────────
-   Maximized square board up to min(calc(100vh - 12rem), 100%), sharp corners (2px),
-   tight attached bottom toolbar under moves card */
-@media (min-width: 1024px) {
-  .play-layout[data-board-layout="lichess"] .play-container {
-    align-items: stretch;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-board-wrapper {
-    margin-top: 0.25rem;
-    margin-bottom: 0.25rem;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-board-inner,
-  .play-layout[data-board-layout="lichess"] .play-opp-bar,
-  .play-layout[data-board-layout="lichess"] .play-user-bar {
-    max-width: min(calc(100vh - 12rem), 100%);
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-board-controls {
-    display: none !important;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-side-col {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    height: auto !important;
-    align-self: stretch !important;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-moves-card {
-    flex: 1 1 0% !important;
-    min-height: 140px !important;
-    max-height: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    margin-bottom: 0 !important;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-    border-bottom-width: 0;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-moves-card .moves-scroll-area {
-    flex: 1 1 0% !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-sidebar-controls {
-    display: flex !important;
-    flex-direction: column;
-    margin-top: auto !important;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid #d6d2cd;
-    border-top: 1px solid #ebe9e7;
-    border-bottom-left-radius: 0.5rem;
-    border-bottom-right-radius: 0.5rem;
-    overflow: hidden;
-  }
-
-  .dark .play-layout[data-board-layout="lichess"] .play-sidebar-controls {
-    background: rgba(49, 46, 43, 0.95);
-    border-color: #3a3735;
-    border-top-color: #4b4744;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-sidebar-controls .play-rewind-bar {
-    margin-top: 0;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.375rem 0.5rem;
-    border-bottom: 1px solid rgba(214, 210, 205, 0.4);
-  }
-
-  .dark .play-layout[data-board-layout="lichess"] .play-sidebar-controls .play-rewind-bar {
-    border-bottom-color: rgba(75, 71, 68, 0.4);
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-sidebar-controls .play-rewind-bar button {
-    height: 2.25rem;
-    width: 2.25rem;
-    padding: 0;
-    border-radius: 0.25rem;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-sidebar-controls .play-actions-bar {
-    margin-top: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    padding: 0.5rem;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-sidebar-controls .play-actions-bar .play-action-btns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    justify-content: center;
-  }
-
-  .play-layout[data-board-layout="lichess"] .play-sidebar-controls .play-actions-bar .play-action-btns button {
-    height: 2.25rem;
-    padding: 0 0.5rem;
-    font-size: 0.75rem;
-    border-radius: 0.25rem;
-  }
-
-
-}
-
-.play-layout[data-board-layout="lichess"] cg-board {
-  border-radius: 2px !important;
-}
 
 

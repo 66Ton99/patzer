@@ -128,12 +128,12 @@ describe('layout shell classes and attributes', () => {
     expect(shell?.classList.contains('app-shell-chesscom')).toBe(true);
   });
 
-  it('renders lichess layout on app-shell when set in localStorage', () => {
+  it('falls back to patzer layout when an invalid layout like lichess is in localStorage', () => {
     localStorage.setItem(LAYOUT_STORAGE_KEY, 'lichess');
     const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
     const shell = container.querySelector('.app-shell');
-    expect(shell?.getAttribute('data-app-layout')).toBe('lichess');
-    expect(shell?.classList.contains('app-shell-lichess')).toBe(true);
+    expect(shell?.getAttribute('data-app-layout')).toBe('patzer');
+    expect(shell?.classList.contains('app-shell-patzer')).toBe(true);
   });
 
   it('renders language selector as a dropdown list (select) with all supported languages', () => {

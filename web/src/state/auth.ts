@@ -9,7 +9,7 @@ export type CoachBehavior = 'silent' | 'on_demand' | 'always_on_pedagogical';
 
 export type BoardTheme = 'wood' | 'green' | 'blue';
 export type SiteTheme = 'light' | 'dark' | 'auto';
-export type BoardLayout = 'patzer' | 'chesscom' | 'lichess';
+export type BoardLayout = 'patzer' | 'chesscom';
 export type SoundSet = 'classic' | 'soft';
 export type MoveSoundSet = 'classic' | 'board';
 

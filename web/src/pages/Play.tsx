@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw, LayoutGrid } from 'lucide-react';
+import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
 import ChessBoard from '../components/ChessBoard';
-import { useBoardLayout, VALID_LAYOUTS } from '../lib/useBoardLayout';
+import { useBoardLayout } from '../lib/useBoardLayout';
 import ClassificationBadge from '../components/ClassificationBadge';
 import CoachPanel from '../components/CoachPanel';
 import CapturedPieces from '../components/CapturedPieces';
@@ -149,11 +149,7 @@ export default function Play() {
   const pvpGameId = Number(params.get('game') ?? 0) || null;
   const fromPos = useMemo(() => parseFromPosition(params.get('fen'), params.get('moves'), params.get('color')), [params]);
 
-  const [layout, setLayout] = useBoardLayout();
-  const cycleLayout = () => {
-    const nextIdx = (VALID_LAYOUTS.indexOf(layout) + 1) % VALID_LAYOUTS.length;
-    setLayout(VALID_LAYOUTS[nextIdx]!);
-  };
+  const [layout] = useBoardLayout();
 
   const [phase, setPhase] = useState<'setup' | 'playing' | 'over'>('setup');
   const [setupTab, setSetupTab] = useState<'bot' | 'friend'>('bot');
@@ -978,10 +974,6 @@ export default function Play() {
             <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
               <FlipVertical2 className="h-4 w-4" />
             </button>
-            <button onClick={cycleLayout} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.layoutSwitch', { defaultValue: 'Switch layout' })}>
-              <LayoutGrid className="h-4 w-4" />
-              <span className="hidden xl:inline text-xs opacity-80">{layout === 'chesscom' ? 'Chess.com' : layout === 'lichess' ? 'Lichess' : 'Patzer'}</span>
-            </button>
             {isPvP && (
               <>
                 <button onClick={offerDraw} disabled={drawOffer !== null} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.offerDraw')}>
@@ -1005,7 +997,7 @@ export default function Play() {
 
   return (
     <div
-      className={`play-layout play-layout-${layout} mx-auto pb-24 lg:pb-0 ${layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none' : layout === 'lichess' ? 'w-full max-w-[1600px] 2xl:max-w-none' : 'max-w-7xl'}`}
+      className={`play-layout play-layout-${layout} mx-auto pb-24 lg:pb-0 ${layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none' : 'max-w-7xl'}`}
       data-board-layout={layout}
     >
       <div className="play-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
@@ -1152,7 +1144,7 @@ export default function Play() {
             </div>
           </div>
 
-          {/* Sidebar controls deck for Chess.com and LiChess layouts */}
+          {/* Sidebar controls deck for Chess.com layout */}
           {renderControlsDeck('play-sidebar-controls hidden lg:flex')}
 
           {/* Compact pill in side panel after the user dismisses the modal — lets
@@ -1215,7 +1207,6 @@ export default function Play() {
                     <div className="fixed inset-0 z-[41]" onClick={() => setMoreOpen(false)} />
                     <div className="absolute bottom-full right-0 z-[42] mb-2 w-52 space-y-1 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-900">
                       <button onClick={() => { setMoreOpen(false); setFlipped((f) => !f); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><FlipVertical2 className="h-4 w-4" />{t('play.flip')}</button>
-                      <button onClick={() => { setMoreOpen(false); cycleLayout(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><LayoutGrid className="h-4 w-4" />{t('play.layoutSwitch', { defaultValue: 'Switch layout' })}</button>
                       <button onClick={() => { setMoreOpen(false); offerDraw(); }} disabled={drawOffer !== null} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Handshake className="h-4 w-4" />{t('play.offerDraw')}</button>
                       <button onClick={() => { setMoreOpen(false); requestTakeback(); }} disabled={takeback !== null || moves.length === 0} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Undo2 className="h-4 w-4" />{t('play.takeback')}</button>
                       <button onClick={() => { setMoreOpen(false); resign(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm text-bad"><Flag className="h-4 w-4" />{t('play.resign')}</button>
@@ -1226,7 +1217,6 @@ export default function Play() {
             ) : (
               <>
                 <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.flip', { defaultValue: 'Flip board' })}><FlipVertical2 className="h-5 w-5" /></button>
-                <button onClick={cycleLayout} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.layoutSwitch', { defaultValue: 'Switch layout' })}><LayoutGrid className="h-5 w-5" /></button>
                 {phase === 'playing' && (
                   <button onClick={resign} className="btn-danger h-11 w-11 shrink-0 p-0" title={t('play.resign')}><Flag className="h-5 w-5" /></button>
                 )}

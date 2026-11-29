@@ -55,7 +55,7 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe('Settings layout selection', () => {
-  it('renders all three layout options under Appearance', async () => {
+  it('renders layout options under Appearance', async () => {
     render(
       <MemoryRouter>
         <Settings />
@@ -65,10 +65,10 @@ describe('Settings layout selection', () => {
     expect(screen.getByText('Layout')).toBeTruthy();
     expect(screen.getByText('Patzer')).toBeTruthy();
     expect(screen.getByText('Chess.com')).toBeTruthy();
-    expect(screen.getByText('Lichess')).toBeTruthy();
+    expect(screen.queryByText('Lichess')).toBeNull();
   });
 
-  it('allows picking chesscom and lichess layouts and saves them', async () => {
+  it('allows picking chesscom layout and saves it', async () => {
     render(
       <MemoryRouter>
         <Settings />
@@ -93,24 +93,6 @@ describe('Settings layout selection', () => {
         '/api/settings/profile',
         expect.objectContaining({
           board_layout: 'chesscom',
-        })
-      );
-    });
-
-    // Now pick Lichess layout
-    const lichessBtn = screen.getByText('Lichess').closest('button');
-    expect(lichessBtn).toBeTruthy();
-    fireEvent.click(lichessBtn!);
-
-    expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe('lichess');
-
-    fireEvent.click(saveBtn!);
-
-    await waitFor(() => {
-      expect(patch).toHaveBeenCalledWith(
-        '/api/settings/profile',
-        expect.objectContaining({
-          board_layout: 'lichess',
         })
       );
     });

@@ -345,8 +345,6 @@
     "layoutPatzerDesc": "Diseño original de Patzer con navegación debajo del tablero",
     "layoutChesscom": "Chess.com",
     "layoutChesscomDesc": "Tablero grande con controles en la barra lateral derecha",
-    "layoutLichess": "Lichess",
-    "layoutLichessDesc": "Tablero cuadrado maximizado con barra de herramientas compacta",
     "adminHint": "Eres administrador — usa la sección de Administración en la barra lateral para gestionar usuarios y la configuración global del sistema (Ollama, Stockfish).",
     "kidEmotions": "Piezas con vida",
     "kidEmotionsDesc": "Ayuda a los niños a leer todo el tablero de un vistazo — las piezas muestran emociones según lo que esté sucediendo.",

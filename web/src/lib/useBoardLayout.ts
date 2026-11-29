@@ -3,7 +3,7 @@ import { useAuth, type BoardLayout } from '../state/auth';
 import { api } from '../api';
 
 export const LAYOUT_STORAGE_KEY = 'patzer.board_layout';
-export const VALID_LAYOUTS: BoardLayout[] = ['patzer', 'chesscom', 'lichess'];
+export const VALID_LAYOUTS: BoardLayout[] = ['patzer', 'chesscom'];
 
 export function isValidLayout(val: unknown): val is BoardLayout {
   return typeof val === 'string' && VALID_LAYOUTS.includes(val as BoardLayout);

@@ -51,18 +51,15 @@ describe('/api/settings/profile - layout settings', () => {
     expect(row.board_layout).toBe('chesscom');
   });
 
-  it('updates board_layout to lichess', async () => {
+  it('rejects lichess as board_layout with 400', async () => {
     const res = await settingsRouter.request('/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: userCookie },
       body: JSON.stringify({ board_layout: 'lichess' }),
     });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { profile: { board_layout: string } };
-    expect(body.profile.board_layout).toBe('lichess');
-
-    const row = db.prepare(`SELECT board_layout FROM profiles WHERE user_id = 1`).get() as { board_layout: string };
-    expect(row.board_layout).toBe('lichess');
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('invalid_input');
   });
 
   it('updates board_layout back to patzer', async () => {

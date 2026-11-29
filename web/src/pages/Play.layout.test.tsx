@@ -121,7 +121,7 @@ beforeEach(async () => {
 
 afterEach(cleanup);
 
-describe('Play page layouts (Patzer, Chess.com, LiChess)', () => {
+describe('Play page layouts (Patzer, Chess.com)', () => {
   it('starts game and renders in patzer layout by default', async () => {
     render(
       <MemoryRouter>
@@ -152,50 +152,6 @@ describe('Play page layouts (Patzer, Chess.com, LiChess)', () => {
     expect(document.querySelector('.play-moves-card')).toBeTruthy();
   });
 
-  it('cycles layout through Patzer -> Chess.com -> LiChess -> Patzer via switcher button', async () => {
-    render(
-      <MemoryRouter>
-        <Play />
-      </MemoryRouter>
-    );
-
-    fireEvent.click(screen.getByText('Start game'));
-
-    await waitFor(() => {
-      expect(document.querySelector('.play-layout')?.getAttribute('data-board-layout')).toBe('patzer');
-    });
-
-    const switchBtn = document.querySelector('.play-action-btns button[title="Switch layout"]');
-    expect(switchBtn).toBeTruthy();
-
-    // Click 1: Switch to Chess.com
-    fireEvent.click(switchBtn!);
-    await waitFor(() => {
-      const layoutEl = document.querySelector('.play-layout');
-      expect(layoutEl?.getAttribute('data-board-layout')).toBe('chesscom');
-      expect(layoutEl?.classList.contains('play-layout-chesscom')).toBe(true);
-      expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe('chesscom');
-    });
-
-    // Click 2: Switch to LiChess
-    fireEvent.click(switchBtn!);
-    await waitFor(() => {
-      const layoutEl = document.querySelector('.play-layout');
-      expect(layoutEl?.getAttribute('data-board-layout')).toBe('lichess');
-      expect(layoutEl?.classList.contains('play-layout-lichess')).toBe(true);
-      expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe('lichess');
-    });
-
-    // Click 3: Switch back to Patzer
-    fireEvent.click(switchBtn!);
-    await waitFor(() => {
-      const layoutEl = document.querySelector('.play-layout');
-      expect(layoutEl?.getAttribute('data-board-layout')).toBe('patzer');
-      expect(layoutEl?.classList.contains('play-layout-patzer')).toBe(true);
-      expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe('patzer');
-    });
-  });
-
   it('initializes directly in chesscom layout if stored in localStorage for guest', async () => {
     useAuth.setState({ user: null, loading: false });
     localStorage.setItem(LAYOUT_STORAGE_KEY, 'chesscom');
@@ -211,16 +167,17 @@ describe('Play page layouts (Patzer, Chess.com, LiChess)', () => {
     await waitFor(() => {
       const layoutEl = document.querySelector('.play-layout');
       expect(layoutEl?.getAttribute('data-board-layout')).toBe('chesscom');
+      expect(layoutEl?.classList.contains('play-layout-chesscom')).toBe(true);
     });
   });
 
-  it('initializes directly in lichess layout if configured in user profile', async () => {
+  it('initializes directly in chesscom layout if configured in user profile', async () => {
     useAuth.setState({
       user: {
         ...dummyUser,
         profile: {
           ...dummyUser.profile,
-          board_layout: 'lichess',
+          board_layout: 'chesscom',
         },
       },
       loading: false,
@@ -236,11 +193,22 @@ describe('Play page layouts (Patzer, Chess.com, LiChess)', () => {
 
     await waitFor(() => {
       const layoutEl = document.querySelector('.play-layout');
-      expect(layoutEl?.getAttribute('data-board-layout')).toBe('lichess');
+      expect(layoutEl?.getAttribute('data-board-layout')).toBe('chesscom');
+      expect(layoutEl?.classList.contains('play-layout-chesscom')).toBe(true);
     });
   });
 
-  it('preserves gameplay controls (flip board) across all layouts', async () => {
+  it('preserves gameplay controls (flip board) in chesscom layout', async () => {
+    useAuth.setState({
+      user: {
+        ...dummyUser,
+        profile: {
+          ...dummyUser.profile,
+          board_layout: 'chesscom',
+        },
+      },
+      loading: false,
+    });
     render(
       <MemoryRouter>
         <Play />
@@ -250,7 +218,7 @@ describe('Play page layouts (Patzer, Chess.com, LiChess)', () => {
     fireEvent.click(screen.getByText('Start game'));
 
     await waitFor(() => {
-      expect(document.querySelector('.play-layout')).toBeTruthy();
+      expect(document.querySelector('.play-layout')?.getAttribute('data-board-layout')).toBe('chesscom');
     });
 
     const flipBtn = document.querySelector('.play-action-btns button[title="Flip board"]');
@@ -262,12 +230,5 @@ describe('Play page layouts (Patzer, Chess.com, LiChess)', () => {
     // Click flip board
     fireEvent.click(flipBtn!);
     expect(cgApi.set).toHaveBeenCalledWith(expect.objectContaining({ orientation: 'black' }));
-
-    // Switch to chesscom layout and ensure flip still works
-    const switchBtn = document.querySelector('.play-action-btns button[title="Switch layout"]');
-    fireEvent.click(switchBtn!);
-
-    fireEvent.click(flipBtn!);
-    expect(cgApi.set).toHaveBeenCalledWith(expect.objectContaining({ orientation: 'white' }));
   });
 });

@@ -29,7 +29,7 @@ describe('useBoardLayout', () => {
     it('validates allowed layouts', () => {
       expect(isValidLayout('patzer')).toBe(true);
       expect(isValidLayout('chesscom')).toBe(true);
-      expect(isValidLayout('lichess')).toBe(true);
+      expect(isValidLayout('lichess')).toBe(false);
       expect(isValidLayout('other')).toBe(false);
       expect(isValidLayout(null)).toBe(false);
       expect(isValidLayout(123)).toBe(false);
@@ -44,7 +44,7 @@ describe('useBoardLayout', () => {
       expect(getStoredLayout()).toBe('chesscom');
 
       localStorage.setItem(LAYOUT_STORAGE_KEY, 'lichess');
-      expect(getStoredLayout()).toBe('lichess');
+      expect(getStoredLayout()).toBe('patzer');
 
       localStorage.setItem(LAYOUT_STORAGE_KEY, 'invalid');
       expect(getStoredLayout()).toBe('patzer');
@@ -64,9 +64,9 @@ describe('useBoardLayout', () => {
 
   describe('hook', () => {
     it('initializes from localStorage for anonymous user', () => {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, 'lichess');
+      localStorage.setItem(LAYOUT_STORAGE_KEY, 'chesscom');
       const { result } = renderHook(() => useBoardLayout());
-      expect(result.current[0]).toBe('lichess');
+      expect(result.current[0]).toBe('chesscom');
     });
 
     it('initializes from user profile when available', () => {
@@ -148,12 +148,12 @@ describe('useBoardLayout', () => {
       expect(result.current[0]).toBe('patzer');
 
       await act(async () => {
-        await result.current[1]('lichess');
+        await result.current[1]('chesscom');
       });
 
-      expect(result.current[0]).toBe('lichess');
-      expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe('lichess');
-      expect(api.patch).toHaveBeenCalledWith('/api/settings/profile', { board_layout: 'lichess' });
+      expect(result.current[0]).toBe('chesscom');
+      expect(localStorage.getItem(LAYOUT_STORAGE_KEY)).toBe('chesscom');
+      expect(api.patch).toHaveBeenCalledWith('/api/settings/profile', { board_layout: 'chesscom' });
       expect(refreshMock).toHaveBeenCalled();
     });
 

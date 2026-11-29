@@ -184,8 +184,8 @@ export default function Settings() {
           <div>
             <label className="label mb-1 block">{t('settings.boardLayout')}</label>
             <p className="mb-3 text-xs text-chesscom-500">{t('settings.layoutDesc')}</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {(['patzer', 'chesscom', 'lichess'] as BoardLayout[]).map((lo) => (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(['patzer', 'chesscom'] as BoardLayout[]).map((lo) => (
                 <BoardLayoutOption
                   key={lo}
                   value={lo}
@@ -533,28 +533,6 @@ function BoardLayoutOption({ value, selected, onPick, label, desc }: {
                   <div className="h-1 w-full rounded-xs bg-chesscom-300 dark:bg-chesscom-600" />
                 </div>
                 <div className="h-2 w-full rounded-xs bg-chesscom-200 dark:bg-chesscom-700" />
-              </div>
-            </div>
-          )}
-          {value === 'lichess' && (
-            <div className="flex h-full w-full items-center justify-center gap-1.5">
-              <div className="flex h-full w-14 flex-col items-center justify-between py-0.5">
-                <div className="flex w-full items-center justify-between">
-                  <div className="h-1 w-5 rounded-none bg-chesscom-400" />
-                  <div className="h-1.5 w-3 rounded-none bg-chesscom-700" />
-                </div>
-                <div className="h-12 w-12 rounded-none bg-board-dark/70 dark:bg-board-dark/50" />
-                <div className="flex w-full items-center justify-between">
-                  <div className="h-1 w-5 rounded-none bg-chesscom-400" />
-                  <div className="h-1.5 w-3 rounded-none bg-chesscom-700" />
-                </div>
-              </div>
-              <div className="flex h-full w-8 flex-col justify-between rounded-none border border-chesscom-300/50 bg-white/60 p-0.5 dark:bg-chesscom-800/60">
-                <div className="flex flex-col gap-0.5">
-                  <div className="h-1 w-full bg-chesscom-300 dark:bg-chesscom-600" />
-                  <div className="h-1 w-full bg-chesscom-300 dark:bg-chesscom-600" />
-                </div>
-                <div className="flex h-1.5 w-full gap-0.5 bg-chesscom-300 dark:bg-chesscom-600" />
               </div>
             </div>
           )}
