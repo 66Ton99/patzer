@@ -1,6 +1,7 @@
 @import 'chessground/assets/chessground.base.css';
 @import 'chessground/assets/chessground.brown.css';
 @import 'chessground/assets/chessground.cburnett.css';
+@import './chesscom.css';
 
 @tailwind base;
 @tailwind components;
@@ -266,8 +267,6 @@ cg-board square.last-move.premove-dest {
     animation: none;
   }
 }
-
-@import './chesscom.css';
 
 /* ═════════════════════════════════════════════════════════════════════════════
    Patzer Layout Defaults
