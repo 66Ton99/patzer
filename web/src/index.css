@@ -549,7 +549,7 @@ cg-board square.last-move.premove-dest {
   .review-layout[data-board-layout="chesscom"] .review-container {
     align-items: stretch;
     height: auto;
-    max-height: calc(100vh - 4.5rem) !important;
+    max-height: calc(100vh - 6.5rem) !important;
     overflow: hidden !important;
   }
 
@@ -561,7 +561,7 @@ cg-board square.last-move.premove-dest {
   .review-layout[data-board-layout="chesscom"] .review-board-inner,
   .review-layout[data-board-layout="chesscom"] .review-opp-bar,
   .review-layout[data-board-layout="chesscom"] .review-user-bar {
-    max-width: min(calc(100vh - 10rem), 100%);
+    max-width: min(calc(100vh - 12.5rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
@@ -575,10 +575,14 @@ cg-board square.last-move.premove-dest {
     flex-direction: column !important;
     justify-content: flex-start !important;
     height: 100% !important;
-    max-height: calc(100vh - 4.5rem) !important;
+    max-height: calc(100vh - 6.5rem) !important;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
     align-self: stretch !important;
-    padding-right: 0.25rem;
+    padding-right: 0.375rem;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(125, 118, 112, 0.45) transparent;
   }
 
   .review-layout[data-board-layout="chesscom"] .review-sidebar-controls {

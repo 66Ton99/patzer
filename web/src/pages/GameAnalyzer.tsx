@@ -363,7 +363,7 @@ export default function GameAnalyzer() {
 
       {/* Workspace fits the fold on lg+: the flex row is capped by viewport
           height; right rail scrolls inside itself (`overflow-y-auto` + `min-h-0`). */}
-      <div className="review-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6 lg:max-h-[calc(100vh-4.5rem)] lg:overflow-hidden">
+      <div className="review-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
         {/* BOARD COLUMN */}
         <div className="review-board-col mx-auto w-full lg:mx-0 lg:flex-1">
           <div className="review-opp-bar">
