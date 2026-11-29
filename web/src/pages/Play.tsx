@@ -1005,7 +1005,7 @@ export default function Play() {
 
   return (
     <div
-      className={`play-layout play-layout-${layout} mx-auto pb-24 lg:pb-0 ${layout === 'chesscom' ? 'max-w-[1440px]' : layout === 'lichess' ? 'max-w-[1360px]' : 'max-w-7xl'}`}
+      className={`play-layout play-layout-${layout} mx-auto pb-24 lg:pb-0 ${layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none' : layout === 'lichess' ? 'w-full max-w-[1600px] 2xl:max-w-none' : 'max-w-7xl'}`}
       data-board-layout={layout}
     >
       <div className="play-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
@@ -1046,14 +1046,17 @@ export default function Play() {
 
           {/* Opponent player bar */}
           <div className="play-opp-bar">
-            <ClockBar timeMs={userColor === 'white' ? blackMs : whiteMs} active={turn !== userColor} label={oppLabel} flip />
-            <div className="play-captured-opp my-1 flex items-center justify-between gap-2">
-              <CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} />
-            </div>
+            <ClockBar
+              timeMs={userColor === 'white' ? blackMs : whiteMs}
+              active={turn !== userColor}
+              label={oppLabel}
+              flip
+              captured={<CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} />}
+            />
           </div>
 
           {/* Board wrapper */}
-          <div className="play-board-wrapper my-2 flex justify-center">
+          <div className="play-board-wrapper my-1 sm:my-1.5 flex justify-center">
             {/* `aspect-square` + layout-driven max-width shrinks the
                 board to fit the viewport height without narrowing the column.
                 Position:relative here so the badge children are anchored to
@@ -1099,10 +1102,12 @@ export default function Play() {
 
           {/* User player bar */}
           <div className="play-user-bar">
-            <div className="play-captured-user my-1 flex items-center justify-between gap-2">
-              <CapturedPieces fen={fen} side={userColor} />
-            </div>
-            <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />
+            <ClockBar
+              timeMs={userColor === 'white' ? whiteMs : blackMs}
+              active={turn === userColor}
+              label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))}
+              captured={<CapturedPieces fen={fen} side={userColor} />}
+            />
           </div>
 
           {/* Under-board controls deck for Patzer layout */}
@@ -1565,21 +1570,36 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
   );
 }
 
-function ClockBar({ timeMs, active, label, flip }: { timeMs: number; active: boolean; label: string; flip?: boolean }) {
+function ClockBar({
+  timeMs,
+  active,
+  label,
+  flip,
+  captured,
+}: {
+  timeMs: number;
+  active: boolean;
+  label: string;
+  flip?: boolean;
+  captured?: React.ReactNode;
+}) {
   // Under 30s the clock is the thing you need to read at a glance, so it grows
   // and the row grows with it; under 10s it also goes red and pulses. Only for
   // the side actually on the clock — a big number on the idle side is noise.
   const urgent = active && timeMs > 0 && timeMs <= 30_000;
   const critical = active && timeMs > 0 && timeMs < 10_000;
   return (
-    <div className={`flex items-center justify-between rounded-md px-4 transition-all
-      ${urgent ? 'py-2.5' : 'py-2'}
+    <div className={`flex items-center justify-between rounded-md px-3 sm:px-4 transition-all
+      ${urgent ? 'py-2 sm:py-2.5' : 'py-1.5 sm:py-2'}
       ${active
         ? (critical ? 'bg-bad text-white animate-pulse-soft' : 'bg-green-500 text-white')
         : 'bg-chesscom-100 text-chesscom-500 dark:bg-chesscom-800 dark:text-chesscom-300'} ${flip ? '' : ''}`}>
-      <span className="text-xs font-semibold uppercase tracking-wide">{label}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="text-xs font-semibold uppercase tracking-wide truncate">{label}</span>
+        {captured}
+      </div>
       <span
-        className={`font-mono font-bold tabular-nums transition-all ${urgent ? 'text-3xl leading-none tracking-tight sm:text-4xl' : 'text-lg'}`}
+        className={`font-mono font-bold tabular-nums shrink-0 transition-all ${urgent ? 'text-2xl sm:text-3xl leading-none tracking-tight' : 'text-base sm:text-lg'}`}
         aria-live={critical ? 'assertive' : 'off'}
       >
         {fmtClock(timeMs)}

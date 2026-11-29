@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.20.1] — 2026-11-29
+
+### Fixed
+
+- **Board scaling and full-screen layout**: Removed rigid 700px/720px caps on board size. The chess board now dynamically scales to utilize all available screen space based on viewport height and container width (`min(calc(100vh - 6rem), 100%)`).
+- **Timer and board spacing**: Eliminated excessive spacing (reduced from 40px to 4–6px) between player timers and the board edges.
+- **Compact player clock bars**: Embedded captured pieces directly into the player clock bar alongside the player name and material difference, removing empty 24px spacer divs when no pieces have been captured.
+
 ## [7.20.0] — 2026-11-22
 
 *Merged contributions in this release — thank you, [@SaberGuirat](https://github.com/SaberGuirat), [@OnyxOracle](https://github.com/OnyxOracle), [@66Ton99](https://github.com/66Ton99), [@gregoriopompei](https://github.com/gregoriopompei) and [@jay23606](https://github.com/jay23606).*

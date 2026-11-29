@@ -414,10 +414,10 @@ cg-board square.last-move.premove-dest {
 
   .app-shell[data-app-layout="chesscom"] .app-main-container {
     max-width: 100%;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-    padding-top: 1rem;
-    padding-bottom: 1rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
 }
 
@@ -440,8 +440,8 @@ cg-board square.last-move.premove-dest {
 }
 
 .app-shell[data-app-layout="lichess"] .app-main-container {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
 }
 
 
@@ -452,11 +452,15 @@ cg-board square.last-move.premove-dest {
 /* ─── 1. Patzer Play Layout ──────────────────────────────────────────────────
    Original responsive board sizing, under-board controls, separate sidebar */
 .play-layout[data-board-layout="patzer"] .play-board-col {
-  max-width: 760px;
+  max-width: 860px;
 }
 
-.play-layout[data-board-layout="patzer"] .play-board-inner {
-  max-width: min(calc(100vh - 24rem), 660px);
+.play-layout[data-board-layout="patzer"] .play-board-inner,
+.play-layout[data-board-layout="patzer"] .play-opp-bar,
+.play-layout[data-board-layout="patzer"] .play-user-bar {
+  max-width: min(calc(100vh - 15rem), 840px);
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .play-layout[data-board-layout="patzer"] .play-sidebar-controls {
@@ -472,13 +476,10 @@ cg-board square.last-move.premove-dest {
     margin-bottom: 0.25rem;
   }
 
-  .play-layout[data-board-layout="chesscom"] .play-board-inner {
-    max-width: min(calc(100vh - 15rem), 700px);
-  }
-
+  .play-layout[data-board-layout="chesscom"] .play-board-inner,
   .play-layout[data-board-layout="chesscom"] .play-opp-bar,
   .play-layout[data-board-layout="chesscom"] .play-user-bar {
-    max-width: min(calc(100vh - 15rem), 700px);
+    max-width: min(calc(100vh - 6rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
@@ -532,7 +533,7 @@ cg-board square.last-move.premove-dest {
 
   .play-layout[data-board-layout="chesscom"] .play-moves-card {
     min-height: 240px;
-    max-height: calc(100vh - 22rem);
+    max-height: calc(100vh - 16rem);
   }
 }
 
@@ -541,21 +542,18 @@ cg-board square.last-move.premove-dest {
 }
 
 /* ─── 3. LiChess Play Layout ─────────────────────────────────────────────────
-   Maximized square board up to min(calc(100vh - 11rem), 740px), sharp corners (2px),
+   Maximized square board up to min(calc(100vh - 7.5rem), 100%), sharp corners (2px),
    tight attached bottom toolbar under moves card */
 @media (min-width: 1024px) {
   .play-layout[data-board-layout="lichess"] .play-board-wrapper {
-    margin-top: 0.125rem;
-    margin-bottom: 0.125rem;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
   }
 
-  .play-layout[data-board-layout="lichess"] .play-board-inner {
-    max-width: min(calc(100vh - 13.5rem), 720px);
-  }
-
+  .play-layout[data-board-layout="lichess"] .play-board-inner,
   .play-layout[data-board-layout="lichess"] .play-opp-bar,
   .play-layout[data-board-layout="lichess"] .play-user-bar {
-    max-width: min(calc(100vh - 13.5rem), 720px);
+    max-width: min(calc(100vh - 7.5rem), 100%);
     margin-left: auto;
     margin-right: auto;
   }
