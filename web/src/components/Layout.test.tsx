@@ -135,5 +135,19 @@ describe('layout shell classes and attributes', () => {
     expect(shell?.getAttribute('data-app-layout')).toBe('lichess');
     expect(shell?.classList.contains('app-shell-lichess')).toBe(true);
   });
+
+  it('renders language selector as a dropdown list (select) with all supported languages', () => {
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    const select = container.querySelector('.app-language-select select') as HTMLSelectElement;
+    expect(select).toBeTruthy();
+    const options = Array.from(select.querySelectorAll('option')).map((o) => o.value);
+    expect(options).toEqual(LANGUAGE_CODES);
+  });
+
+  it('renders both app-footer and app-nav-footer in DOM for CSS-driven layout switching', () => {
+    const { container } = render(<MemoryRouter><Layout /></MemoryRouter>);
+    expect(container.querySelector('.app-footer')).toBeTruthy();
+    expect(container.querySelector('.app-nav-footer')).toBeTruthy();
+  });
 });
 

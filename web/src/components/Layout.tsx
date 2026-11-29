@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, ChevronDown, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
+import { LogOut, Home, Swords, BookOpen, Settings as SettingsIcon, Users, Server, Menu, X, BarChart3, Target, Search, Keyboard, BookMarked, ListChecks, Microscope, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, Globe } from 'lucide-react';
 import { api } from '../api';
 import UpdateNotice from './UpdateNotice';
 import { useAuth } from '../state/auth';
@@ -9,7 +9,7 @@ import { cn } from '../lib/utils';
 import ChangelogModal from './ChangelogModal';
 import GitHubStar from './GitHubStar';
 import { LogoMark, LogoLockup } from './Logo';
-import { LANGUAGES, normalizeLanguage } from '../lib/languages';
+import { LANGUAGES, normalizeLanguage, type Language } from '../lib/languages';
 import { endSession } from '../lib/logout';
 import { useBoardLayout } from '../lib/useBoardLayout';
 
@@ -22,6 +22,38 @@ import { useBoardLayout } from '../lib/useBoardLayout';
 interface LayoutProps {
   onOpenPalette?: () => void;
   onOpenShortcuts?: () => void;
+}
+
+function LanguageSelect({ className }: { className?: string }) {
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const uiLang = normalizeLanguage(i18n.language);
+
+  const onChange = (code: Language) => {
+    i18n.changeLanguage(code);
+    if (user) {
+      api.patch('/api/settings/profile', { language: code }).catch(() => {});
+    }
+  };
+
+  return (
+    <div className={cn('app-language-select relative flex items-center', className)}>
+      <Globe className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-chesscom-400" />
+      <select
+        value={uiLang}
+        onChange={(e) => onChange(e.target.value as Language)}
+        className="w-full appearance-none rounded-md border border-chesscom-700 bg-chesscom-800/80 py-1.5 pl-7 pr-6 text-xs text-chesscom-200 hover:bg-chesscom-800 hover:text-white focus:outline-hidden cursor-pointer"
+        aria-label={t('settings.language')}
+      >
+        {LANGUAGES.map((l) => (
+          <option key={l.code} value={l.code} className="bg-chesscom-900 text-white">
+            {l.native}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-chesscom-400" />
+    </div>
+  );
 }
 
 export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) {
@@ -41,6 +73,22 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
       .then((d) => setVersion(d.version))
       .catch(() => setVersion(''));
   }, []);
+
+  const footerContent = (
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-chesscom-400">
+      {version && (
+        <button
+          onClick={() => setShowChangelog(true)}
+          className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
+          title={t('common.viewChangelog')}
+        >
+          Patzer v{version}
+        </button>
+      )}
+      {version && <span aria-hidden="true">·</span>}
+      <GitHubStar />
+    </div>
+  );
 
   // Auto-close mobile drawer and the admin menu on route change
   useEffect(() => {
@@ -254,35 +302,23 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
                 className="hidden shrink-0 items-center gap-2 rounded-md border border-chesscom-700 bg-chesscom-800/70 px-2.5 py-1.5 text-xs text-chesscom-300 hover:bg-chesscom-800 hover:text-white sm:inline-flex"
                 title={t('palette.open')}
               >
-                <Search className="h-3.5 w-3.5" />
-                <span className="hidden min-[1800px]:inline">{t('palette.search', { defaultValue: 'Search' })}</span>
-                <kbd className="hidden rounded border border-chesscom-700 px-1 font-mono text-[11px] text-chesscom-300 min-[1800px]:inline">⌘K</kbd>
+                <Search className="h-3.5 w-3.5 shrink-0" />
+                <span className="app-search-label hidden min-[1800px]:inline truncate">{t('palette.search', { defaultValue: 'Search' })}</span>
+                <kbd className="app-search-kbd ml-auto hidden rounded border border-chesscom-700 px-1 font-mono text-[11px] text-chesscom-300 min-[1800px]:inline">⌘K</kbd>
               </button>
             )}
             {onOpenShortcuts && (
               <button
                 onClick={onOpenShortcuts}
-                className="hidden shrink-0 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white min-[1800px]:inline-flex"
+                className="hidden shrink-0 items-center gap-2 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white min-[1800px]:inline-flex"
                 title={t('shortcuts.title', { defaultValue: 'Keyboard shortcuts' })}
               >
-                <Keyboard className="h-4 w-4" />
+                <Keyboard className="h-4 w-4 shrink-0" />
+                <span className="app-shortcuts-label hidden text-xs">{t('shortcuts.title', { defaultValue: 'Shortcuts' })}</span>
               </button>
             )}
-            {/* Language toggle — only on genuinely wide screens (2xl). Below
-                that the nav plus the user cluster already fill the bar, and
-                this was the first thing to hang off the right edge on a
-                laptop. Nothing becomes unreachable: the switch is in
-                Settings, in the command palette (⌘K → "Switch to …") and in
-                the mobile drawer. */}
-            <div className="hidden shrink-0 rounded-lg border border-chesscom-700 bg-chesscom-800 p-0.5 text-xs min-[1800px]:flex">
-              {LANGUAGES.map((l) => (
-                <button
-                  key={l.code}
-                  onClick={() => i18n.changeLanguage(l.code)}
-                  className={cn('rounded-md px-2 py-1 transition-colors', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'text-chesscom-300 hover:text-white')}
-                >{l.short}</button>
-              ))}
-            </div>
+            {/* Language dropdown list — replaces button group */}
+            <LanguageSelect className="hidden shrink-0 min-[1400px]:flex" />
 
             {/* User chip */}
             <NavLink
@@ -291,7 +327,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               title={`${user?.profile.display_name ?? ''} @${user?.username ?? ''}`}
             >
               <span className="text-lg leading-none">{user?.profile.avatar_emoji ?? '♟'}</span>
-              <div className="hidden max-w-[10rem] text-right text-xs leading-tight xl:block">
+              <div className="hidden max-w-[10rem] text-left text-xs leading-tight xl:block">
                 <div className="truncate font-medium">{user?.profile.display_name}</div>
                 <div className="truncate text-[11px] text-chesscom-400">@{user?.username}</div>
               </div>
@@ -299,10 +335,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
 
             <NavLink
               to="/settings"
-              className="hidden shrink-0 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white xl:inline-flex"
+              className="hidden shrink-0 items-center gap-2 rounded-md p-2 text-chesscom-300 hover:bg-chesscom-800 hover:text-white xl:inline-flex"
               title={t('common.settings')}
             >
-              <SettingsIcon className="h-4 w-4" />
+              <SettingsIcon className="h-4 w-4 shrink-0" />
+              <span className="app-settings-label hidden text-xs">{t('common.settings')}</span>
             </NavLink>
 
             <button
@@ -310,7 +347,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               className="hidden shrink-0 items-center gap-1.5 rounded-md border border-chesscom-700 bg-chesscom-800/50 px-2.5 py-1.5 text-sm text-chesscom-200 hover:border-bad/60 hover:bg-bad/15 hover:text-white sm:inline-flex"
               title={t('common.logout')}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4 shrink-0" />
               <span className="hidden xl:inline">{t('common.logout')}</span>
             </button>
 
@@ -321,6 +358,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
             >
               <Menu className="h-5 w-5" />
             </button>
+          </div>
+
+          {/* Left menu bottom footer: active when in Chess.com layout */}
+          <div className="app-nav-footer mt-auto hidden w-full border-t border-chesscom-700/60 pt-2 pb-1 text-center text-xs text-chesscom-400">
+            {footerContent}
           </div>
         </div>
       </header>
@@ -369,11 +411,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
               )}
             </nav>
             <div className="mt-auto space-y-2 pt-6">
-              <div className="flex gap-1">
-                {LANGUAGES.map((l) => (
-                  <button key={l.code} onClick={() => i18n.changeLanguage(l.code)} className={cn('flex-1 rounded-lg px-2 py-1 text-xs', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'bg-chesscom-800 text-chesscom-200')}>{l.short}</button>
-                ))}
-              </div>
+              <LanguageSelect className="w-full" />
               <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
                 <LogOut className="h-4 w-4" />
                 {t('common.logout')}
@@ -393,19 +431,7 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
 
         {/* Footer with version chip and the one place the repo is advertised. */}
         <footer className="app-footer border-t border-chesscom-200 bg-white px-3 py-2 text-xs text-chesscom-400 dark:border-chesscom-800 dark:bg-chesscom-900">
-          <div className="flex items-center justify-center gap-2">
-            {version && (
-              <button
-                onClick={() => setShowChangelog(true)}
-                className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
-                title={t('common.viewChangelog')}
-              >
-                Patzer v{version}
-              </button>
-            )}
-            {version && <span aria-hidden="true">·</span>}
-            <GitHubStar />
-          </div>
+          {footerContent}
         </footer>
       </div>
       </div>

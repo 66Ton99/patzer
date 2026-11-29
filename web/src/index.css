@@ -381,6 +381,29 @@ cg-board square.last-move.premove-dest {
     justify-content: flex-start;
   }
 
+  .app-shell[data-app-layout="chesscom"] .app-language-select {
+    display: flex !important;
+    width: 100%;
+  }
+
+  .app-shell[data-app-layout="chesscom"] .app-shortcuts-label,
+  .app-shell[data-app-layout="chesscom"] .app-settings-label,
+  .app-shell[data-app-layout="chesscom"] .app-search-label,
+  .app-shell[data-app-layout="chesscom"] .app-search-kbd {
+    display: inline !important;
+  }
+
+  /* In Chess.com layout, hide the bottom strip under the page completely */
+  .app-shell[data-app-layout="chesscom"] .app-footer {
+    display: none !important;
+  }
+
+  /* And display the footer at the bottom of the left sidebar rail */
+  .app-shell[data-app-layout="chesscom"] .app-nav-footer {
+    display: block !important;
+    width: 100%;
+  }
+
   .app-shell[data-app-layout="chesscom"] .app-main-area {
     flex: 1 1 0%;
     min-width: 0;
@@ -450,12 +473,12 @@ cg-board square.last-move.premove-dest {
   }
 
   .play-layout[data-board-layout="chesscom"] .play-board-inner {
-    max-width: min(calc(100vh - 12rem), 720px);
+    max-width: min(calc(100vh - 15rem), 700px);
   }
 
   .play-layout[data-board-layout="chesscom"] .play-opp-bar,
   .play-layout[data-board-layout="chesscom"] .play-user-bar {
-    max-width: min(calc(100vh - 12rem), 720px);
+    max-width: min(calc(100vh - 15rem), 700px);
     margin-left: auto;
     margin-right: auto;
   }
@@ -527,12 +550,12 @@ cg-board square.last-move.premove-dest {
   }
 
   .play-layout[data-board-layout="lichess"] .play-board-inner {
-    max-width: min(calc(100vh - 11rem), 740px);
+    max-width: min(calc(100vh - 13.5rem), 720px);
   }
 
   .play-layout[data-board-layout="lichess"] .play-opp-bar,
   .play-layout[data-board-layout="lichess"] .play-user-bar {
-    max-width: min(calc(100vh - 11rem), 740px);
+    max-width: min(calc(100vh - 13.5rem), 720px);
     margin-left: auto;
     margin-right: auto;
   }
