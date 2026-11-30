@@ -16,6 +16,7 @@ import ExplorerPanel from '../components/ExplorerPanel';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { useBoardLayout } from '../lib/useBoardLayout';
+import { LabLayoutTemplate } from '../templates/LabLayoutTemplate';
 import { parseFromPosition, playFromPosition, playFromUrl } from '../lib/fromPosition';
 
 interface AnalyzeLine {
@@ -166,34 +167,32 @@ export default function Lab() {
     return [{ orig: best.uci.slice(0, 2), dest: best.uci.slice(2, 4), brush: 'paleBlue' as const }];
   }, [result]);
 
-  const renderControlsDeck = (className: string) => (
-    <div className={className}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button onClick={resetBoard} className="btn-secondary h-9 px-3 text-xs">
-            <RotateCcw className="h-3.5 w-3.5" />
-            {t('lab.reset', { defaultValue: 'Reset' })}
-          </button>
-          <button onClick={flip} className="btn-secondary h-9 px-3 text-xs">
-            <FlipVertical2 className="h-3.5 w-3.5" />
-            {t('lab.flip', { defaultValue: 'Flip board' })}
-          </button>
-        </div>
-        <div className="flex items-center gap-2">
-          {playFrom ? (
-            <Link to={playFromUrl(playFrom, orientation)} className="btn-primary h-9 px-3 text-xs">
-              <Swords className="h-3.5 w-3.5" /> {t('lab.playFromHere')}
-            </Link>
-          ) : turn === 'black' && (
-            <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
-          )}
-        </div>
+  const renderControlsDeck = () => (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <button onClick={resetBoard} className="btn-secondary h-9 px-3 text-xs">
+          <RotateCcw className="h-3.5 w-3.5" />
+          {t('lab.reset', { defaultValue: 'Reset' })}
+        </button>
+        <button onClick={flip} className="btn-secondary h-9 px-3 text-xs">
+          <FlipVertical2 className="h-3.5 w-3.5" />
+          {t('lab.flip', { defaultValue: 'Flip board' })}
+        </button>
+      </div>
+      <div className="flex items-center gap-2">
+        {playFrom ? (
+          <Link to={playFromUrl(playFrom, orientation)} className="btn-primary h-9 px-3 text-xs">
+            <Swords className="h-3.5 w-3.5" /> {t('lab.playFromHere')}
+          </Link>
+        ) : turn === 'black' && (
+          <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
+        )}
       </div>
     </div>
   );
 
-  const renderFenCard = (className?: string) => (
-    <div className={`card space-y-2 p-3 ${className ?? ''}`}>
+  const renderFenCard = () => (
+    <>
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
           {t('lab.fenLabel', { defaultValue: 'FEN / Position' })}
@@ -215,18 +214,14 @@ export default function Lab() {
       <div className="font-mono text-[11px] tabular-nums text-chesscom-400 break-all">
         {fen}
       </div>
-    </div>
+    </>
   );
 
   return (
-    <div
-      className={`lab-layout lab-layout-${layout} mx-auto pb-12 lg:pb-0 ${
-        layout === 'chesscom' ? 'w-full max-w-[1720px] 2xl:max-w-none' : 'max-w-7xl space-y-5'
-      }`}
-      data-board-layout={layout}
-    >
-      <header className="lab-header mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <LabLayoutTemplate
+      layout={layout}
+      header={
+        <>
           <h1 className="page-h1 flex items-center gap-2">
             <Microscope className="h-6 w-6 text-board-dark" />
             {t('lab.title', { defaultValue: 'Lab' })}
@@ -234,42 +229,35 @@ export default function Lab() {
           <p className="page-sub">
             {t('lab.subtitle', { defaultValue: 'A sandbox board with Stockfish on tap.' })}
           </p>
+        </>
+      }
+      turnIndicator={
+        <span className="rounded-full bg-chesscom-100 px-2.5 py-1 font-medium text-chesscom-700 dark:bg-chesscom-800 dark:text-chesscom-300">
+          {turn === 'white'
+            ? t('lab.whiteToMove', { defaultValue: 'White to move' })
+            : t('lab.blackToMove', { defaultValue: 'Black to move' })}
+        </span>
+      }
+      board={
+        <div className={`lab-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${layout === 'chesscom' ? '' : 'max-w-[640px]'}`}>
+          <ChessBoard
+            key={tick === 0 ? 'init' : 'live'}
+            fen={fen}
+            orientation={orientation}
+            turnColor={turn}
+            movable
+            onMove={onMove}
+            arrows={arrows as never}
+            resetKey={tick}
+          />
         </div>
-        <div className="text-xs text-chesscom-500">
-          <span className="rounded-full bg-chesscom-100 px-2.5 py-1 font-medium text-chesscom-700 dark:bg-chesscom-800 dark:text-chesscom-300">
-            {turn === 'white'
-              ? t('lab.whiteToMove', { defaultValue: 'White to move' })
-              : t('lab.blackToMove', { defaultValue: 'Black to move' })}
-          </span>
-        </div>
-      </header>
-
-      <div className="lab-container flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
-        {/* Board pane */}
-        <section className="lab-board-col mx-auto w-full lg:mx-0 lg:flex-1 space-y-2">
-          <div className="lab-board-wrapper flex justify-center my-1">
-            <div className={`lab-board-inner relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'green'} ${layout === 'chesscom' ? '' : 'max-w-[640px]'}`}>
-              <ChessBoard
-                key={tick === 0 ? 'init' : 'live'}
-                fen={fen}
-                orientation={orientation}
-                turnColor={turn}
-                movable
-                onMove={onMove}
-                arrows={arrows as never}
-                resetKey={tick}
-              />
-            </div>
-          </div>
-
-          {renderControlsDeck('lab-board-controls card p-2.5')}
-          {renderFenCard('lab-board-fen')}
-        </section>
-
-        {/* Analysis pane */}
-        <aside className="lab-side-col min-w-0 space-y-3 lg:w-[420px] lg:flex-initial lg:max-w-lg lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          {renderControlsDeck('lab-sidebar-controls hidden lg:block card p-2.5')}
-          {renderFenCard('lab-sidebar-fen hidden lg:block')}
+      }
+      boardControls={renderControlsDeck()}
+      boardFen={renderFenCard()}
+      sidebarControls={renderControlsDeck()}
+      sidebarFen={renderFenCard()}
+      analysisContent={
+        <>
           <div className="card p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
@@ -382,9 +370,9 @@ export default function Lab() {
               </div>
             </div>
           )}
-        </aside>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }
 
