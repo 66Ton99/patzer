@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createInstance } from 'i18next';
 import en from './en.json';
@@ -196,7 +196,10 @@ describe('vs Friend colour label', () => {
   });
 
   it('is the label the vs Friend picker renders', () => {
-    const playSrc = readFileSync(fileURLToPath(new URL('../pages/Play.tsx', import.meta.url)), 'utf8');
+    const templatePath = new URL('../templates/PlaySetupTemplate.tsx', import.meta.url);
+    const playPath = new URL('../pages/Play.tsx', import.meta.url);
+    const path = existsSync(fileURLToPath(templatePath)) ? templatePath : playPath;
+    const playSrc = readFileSync(fileURLToPath(path), 'utf8');
     const friendTab = playSrc.slice(playSrc.indexOf('function FriendTab('));
     expect(friendTab).toContain("{t('challenge.opponentColor')}");
     expect(friendTab).not.toContain("{t('play.color')}");
