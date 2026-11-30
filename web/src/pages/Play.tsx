@@ -1,34 +1,30 @@
+import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Flag, Lightbulb, Swords, Bot, Users as UsersIcon, Check, X, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Radio, Sparkles, FlipVertical2, ListOrdered, Handshake, Undo2, MoreHorizontal, RefreshCw } from 'lucide-react';
-import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion';
+import { useDragControls, useReducedMotion } from 'framer-motion';
 import { Chess } from 'chess.js';
-import ChessBoard from '../components/ChessBoard';
-import ClassificationBadge from '../components/ClassificationBadge';
-import CoachPanel from '../components/CoachPanel';
-import CapturedPieces from '../components/CapturedPieces';
-import PieceEmotionsOverlay from '../components/PieceEmotionsOverlay';
-import Spinner from '../components/Spinner';
+import {
+  PlayLayoutTemplate,
+  type Move,
+  type Position,
+  type Premove,
+} from '../templates/PlayLayoutTemplate';
+import {
+  PlaySetupTemplate,
+  PlayConnectingTemplate,
+  DIFFICULTIES,
+  TIME_CONTROLS,
+} from '../templates/PlaySetupTemplate';
 import { useAuth } from '../state/auth';
-import { useLobby, useLobbyRefresh } from '../state/lobby';
-import { fmtClock } from '../lib/utils';
+import { useLobbyRefresh } from '../state/lobby';
 import { api } from '../api';
 import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
 import type { Difficulty, Classification } from '../types';
 import { parseFromPosition } from '../lib/fromPosition';
 
-const DIFFICULTIES: Difficulty[] = ['kid','beginner','easy','medium','hard','master','stockfish'];
-const TIME_CONTROLS = ['untimed','bullet','blitz','rapid','classical'] as const;
-
-interface Move { ply: number; san: string; uci: string; classification?: Classification }
-interface Position { fen: string; lastFrom?: string; lastTo?: string }
-
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-
-/** A move the player has queued up while the opponent is still thinking. */
-interface Premove { uci: string; from: string; to: string; san: string }
 
 // Generous, but not unbounded: past this the queue is fantasy rather than a
 // plan, and every queued move multiplies the chance the whole thing is
@@ -717,16 +713,16 @@ export default function Play() {
     socket().send({ type: 'request_hint' });
   }
 
-  function startSheetDrag(event: React.PointerEvent<HTMLElement>) {
+  function startSheetDrag(event: React.PointerEvent) {
     if (!reduceMotion) sheetDragControls.start(event);
   }
 
-  function handleMovesPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleMovesPointerDown(event: React.PointerEvent) {
     if (reduceMotion || event.pointerType === 'mouse') return;
     movesTouchStartY.current = event.clientY;
   }
 
-  function handleMovesPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleMovesPointerUp(event: React.PointerEvent) {
     const startY = movesTouchStartY.current;
     movesTouchStartY.current = null;
     if (reduceMotion || startY === null) return;
@@ -791,138 +787,32 @@ export default function Play() {
   // ---- SETUP screen ----
   if (phase === 'setup' && !pvpGameId) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4">
-        <header>
-          <h1 className="page-h1">{t('play.newGame')}</h1>
-          <p className="page-sub">{t('play.subtitle')}</p>
-        </header>
-        {/* Games you walked away from. Before v7.14.0 there was no way back into
-            one at all — a bot game was simply destroyed, and a friend game could
-            only be reached if you still had its URL. */}
-        {live && (live.bot || live.pvp.length > 0) && (
-          <div className="card space-y-3 p-4 sm:p-5">
-            <div className="label">{t('play.resume.title', { defaultValue: 'Continue where you left off' })}</div>
-            {live.bot && (
-              <div className="flex flex-wrap items-center gap-3">
-                <Bot className="h-5 w-5 shrink-0 text-chesscom-500" />
-                <div className="min-w-0 flex-1 text-sm">
-                  <div className="font-medium">
-                    {t('play.resume.bot', {
-                      difficulty: t(`play.diff.${live.bot.difficulty}`),
-                      defaultValue: 'Against {{difficulty}}',
-                    })}
-                  </div>
-                  <div className="text-xs text-ink-500">
-                    {t('play.resume.detail', {
-                      moves: Math.ceil(live.bot.ply / 2),
-                      color: t(`play.${live.bot.user_color}`),
-                      defaultValue: '{{moves}} moves in, you are {{color}}',
-                    })}
-                  </div>
-                </div>
-                <button onClick={() => resumeBot(live.bot!)} className="btn-primary shrink-0">
-                  <Swords className="h-4 w-4" />{t('play.resume.action', { defaultValue: 'Resume' })}
-                </button>
-                <button onClick={discardBotGame} className="btn-ghost shrink-0 text-xs text-ink-500">
-                  {t('play.resume.discard', { defaultValue: 'Discard' })}
-                </button>
-              </div>
-            )}
-            {live.pvp.map((g) => (
-              <div key={g.game_id} className="flex flex-wrap items-center gap-3">
-                <UsersIcon className="h-5 w-5 shrink-0 text-chesscom-500" />
-                <div className="min-w-0 flex-1 text-sm">
-                  <div className="truncate font-medium">{g.opponent}</div>
-                  <div className="text-xs text-ink-500">
-                    {t('play.resume.detail', {
-                      moves: Math.ceil(g.ply / 2),
-                      color: t(`play.${g.user_color}`),
-                      defaultValue: '{{moves}} moves in, you are {{color}}',
-                    })}
-                  </div>
-                </div>
-                <button onClick={() => nav(`/play?game=${g.game_id}`)} className="btn-primary shrink-0">
-                  <Swords className="h-4 w-4" />{t('play.resume.action', { defaultValue: 'Resume' })}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          <TabButton active={setupTab === 'bot'} onClick={() => setSetupTab('bot')} icon={Bot}>{t('play.tabBot')}</TabButton>
-          <TabButton active={setupTab === 'friend'} onClick={() => setSetupTab('friend')} icon={UsersIcon}>{t('play.tabFriend')}</TabButton>
-        </div>
-
-        {setupTab === 'bot' && fromPos && (
-          <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-            <div className={`w-40 shrink-0 self-center board-theme-${user?.profile.board_theme ?? 'green'}`}>
-              <ChessBoard fen={fromPos.at} orientation={fromColor} movable={false} />
-            </div>
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="text-sm font-semibold">{t('play.fromPosition.title')}</div>
-              <p className="text-xs text-chesscom-500">{t('play.fromPosition.desc', { color: t(`play.${fromColor}`) })}</p>
-              <button onClick={() => nav('/play')} className="btn-ghost px-0 text-xs text-chesscom-500">{t('play.fromPosition.normal')}</button>
-            </div>
-          </div>
-        )}
-
-        {setupTab === 'bot' && (
-          <div className="card space-y-6 p-5 sm:p-6">
-            <div>
-              <div className="label mb-2">{t('play.difficulty')}</div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {DIFFICULTIES.map((d) => (
-                  <button key={d} onClick={() => setDifficulty(d)}
-                    className={`rounded-md border p-3 text-left transition-colors
-                      ${difficulty === d
-                        ? 'border-green-500 bg-green-500 text-white shadow-soft'
-                        : 'border-chesscom-200 bg-white hover:border-chesscom-300 dark:border-chesscom-700 dark:bg-chesscom-800 dark:hover:border-chesscom-600'}`}>
-                    <div className="text-sm font-semibold">{t(`play.diff.${d}`)}</div>
-                    <div className={`mt-1 text-xs ${difficulty === d ? 'opacity-90' : 'text-chesscom-500'}`}>{t(`play.diffDesc.${d}`)}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="label mb-2">{t('play.color')}</div>
-              {fromPos ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {(['white', 'black'] as const).map((c) => (
-                    <button key={c} onClick={() => setFromColor(c)} className={`btn ${fromColor === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  {(['white','random','black'] as const).map((c) => (
-                    <button key={c} onClick={() => setColor(c)} className={`btn ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div>
-              <div className="label mb-2">{t('play.timeControl')}</div>
-              <div className="flex flex-wrap gap-2">
-                {TIME_CONTROLS.map((t2) => (
-                  <button key={t2} onClick={() => setTc(t2)} className={`btn ${tc === t2 ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.tc.${t2}`)}</button>
-                ))}
-              </div>
-            </div>
-            <button onClick={startBot} className="btn-primary w-full text-base"><Swords className="h-4 w-4" />{t('play.start')}</button>
-          </div>
-        )}
-
-        {setupTab === 'friend' && <FriendTab onChallengeAccepted={(gid) => connectPvp(gid)} />}
-      </div>
+      <PlaySetupTemplate
+        live={live}
+        setupTab={setupTab}
+        setSetupTab={setSetupTab}
+        fromPos={fromPos}
+        fromColor={fromColor}
+        setFromColor={setFromColor}
+        difficulty={difficulty}
+        setDifficulty={setDifficulty}
+        color={color}
+        setColor={setColor}
+        tc={tc}
+        setTc={setTc}
+        userTheme={user?.profile.board_theme}
+        onStartBot={startBot}
+        onResumeBot={resumeBot}
+        onDiscardBot={discardBotGame}
+        onResumePvp={(gid) => nav(`/play?game=${gid}`)}
+        onNormalGame={() => nav('/play')}
+        onFriendChallengeAccepted={(gid) => connectPvp(gid)}
+      />
     );
   }
 
   if (phase === 'setup' && pvpGameId) {
-    return (
-      <div className="mx-auto max-w-md py-12 text-center">
-        <Spinner size="lg" label={t('play.connecting')} />
-      </div>
-    );
+    return <PlayConnectingTemplate />;
   }
 
   // ---- PLAYING / OVER ----
@@ -952,656 +842,99 @@ export default function Play() {
 
   const oppLabel = opponent ? opponent.display_name : (userColor === 'white' ? t('play.black') : t('play.white'));
   const isPvP = !!pvpGameId;
-  const oppDisconnected = isPvP && opponent && !opponent.online;
-
-  const statusNode = isBrowsing ? <span className="font-medium text-amber-600">{t('play.browsingPast')}</span>
-    : previewing ? <Spinner inline label={t('play.checking')} />
-    : turn === userColor ? <span className="font-medium text-accent-600">{t('play.yourTurn')}</span>
-    : <span className="text-ink-500">{t('play.thinking')}</span>;
+  const oppDisconnected = Boolean(isPvP && opponent && !opponent.online);
 
   return (
-    <div className="mx-auto max-w-7xl pb-24 lg:pb-0">
-      <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
-        {/* BOARD COLUMN — full width on lg+ (max 760px). The BOARD ELEMENT
-            below uses aspect-square + a viewport-height-aware max-width so the
-            board shrinks vertically on short screens without making the
-            column itself narrow. */}
-        <div className="mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
-          <ClockBar timeMs={userColor === 'white' ? blackMs : whiteMs} active={turn !== userColor} label={oppLabel} flip />
-          {/* Say it plainly rather than letting a dead socket look like a live
-              game. The clock is frozen behind this and the game is safe on the
-              server — which is the reassurance worth giving. */}
-          {!connected && phase === 'playing' && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-              {t('play.reconnecting', { defaultValue: 'Reconnecting… your game is saved.' })}
-            </div>
-          )}
-          {oppDisconnected && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-              <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-              {opponent?.display_name} disconnected — waiting for them to come back…
-            </div>
-          )}
-          {isPvP && (drawOffer === 'them' || takeback === 'them' || (rematch === 'them' && phase === 'over')) && (
-            <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent-500/40 bg-accent-500/10 px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1">
-                {drawOffer === 'them' ? t('play.drawOfferedBy', { name: oppLabel })
-                  : takeback === 'them' ? t('play.takebackRequestedBy', { name: oppLabel })
-                  : t('play.rematchOfferedBy', { name: oppLabel })}
-              </span>
-              <button onClick={drawOffer === 'them' ? acceptDraw : takeback === 'them' ? acceptTakeback : acceptRematch} className="btn-primary h-9 px-3 text-sm"><Check className="h-4 w-4" />{t('challenge.accept')}</button>
-              <button onClick={drawOffer === 'them' ? declineDraw : takeback === 'them' ? declineTakeback : declineRematch} className="btn-secondary h-9 px-3 text-sm"><X className="h-4 w-4" />{t('challenge.decline')}</button>
-            </div>
-          )}
-          {isPvP && phase === 'playing' && (drawOffer === 'me' || takeback === 'me') && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-500 dark:border-ink-700 dark:bg-ink-800/60">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {drawOffer === 'me' ? t('play.drawOffered') : t('play.takebackRequested')}
-            </div>
-          )}
-          <div className="my-1 flex items-center justify-between gap-2">
-            <CapturedPieces fen={fen} side={userColor === 'white' ? 'black' : 'white'} />
-          </div>
-          <div className="my-2 flex justify-center">
-            {/* `aspect-square` + `lg:max-w-[calc(100vh-26rem)]` shrinks the
-                board to fit the viewport height (chrome ≈ 17rem inside column
-                + ≈ 9rem outside) without narrowing the surrounding column.
-                Position:relative here so the badge children are anchored to
-                the board, not the outer flex container. */}
-            <div
-              className={`relative aspect-square w-full min-w-0 board-theme-${user?.profile.board_theme ?? 'wood'} lg:max-w-[calc(100vh-26rem)]`}
-            >
-              <ChessBoard
-                fen={displayedFen}
-                orientation={orientation}
-                movable={movable}
-                turnColor={movable ? userColor : turn}
-                onMove={onBoardMove}
-                lastMove={displayedLastMove as never}
-                arrows={isBrowsing ? [] : ([...boardArrows, ...premoveArrows] as never[])}
-                resetKey={boardKey}
-              />
-              {/* Living pieces (kid mode) — emoji moods over each of the
-                  viewer's pieces. Gated on profile flag + audience='kid' so
-                  it only activates for accounts set up for kids. Hidden
-                  during browse mode to avoid confusing "are these the moods
-                  for past-position or current?". */}
-              {user?.profile.audience === 'kid' && user?.profile.kid_piece_emotions && !isBrowsing && (
-                <PieceEmotionsOverlay
-                  fen={displayedFen}
-                  viewerColor={userColor}
-                  orientation={orientation}
-                />
-              )}
-              {/* Classification badge for the last classified user move (bot mode only).
-                  Hidden while browsing past positions. */}
-              {!isBrowsing && lastClassifiedMove && lastMoveDestSquare === lastClassifiedMove.uci.slice(2, 4) && (
-                <ClassificationBadge classification={lastClassifiedMove.classification} square={lastClassifiedMove.uci.slice(2, 4)} orientation={orientation} />
-              )}
-              {/* Subtle "browsing past position" overlay tag */}
-              {isBrowsing && (
-                <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-amber-500/90 px-3 py-1 text-xs font-semibold text-white shadow-lift">
-                  {t('play.browsingPast')}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="my-1 flex items-center justify-between gap-2">
-            <CapturedPieces fen={fen} side={userColor} />
-          </div>
-          <ClockBar timeMs={userColor === 'white' ? whiteMs : blackMs} active={turn === userColor} label={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))} />
-
-          {/* Rewind nav — visible once at least one move has been played */}
-          {phase !== 'setup' && positions.length > 1 && (
-            <div className="mt-3 hidden items-center justify-center gap-1.5 sm:gap-2 lg:flex">
-              <button onClick={() => setBrowseIndex(0)} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindFirst')}><ChevronsLeft className="h-5 w-5" /></button>
-              <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
-              <div className="flex h-10 min-w-[5rem] items-center justify-center rounded-xl bg-ink-100 px-3 font-mono text-sm tabular-nums dark:bg-ink-800 sm:h-11 sm:min-w-[5.5rem]">
-                {(browseIndex ?? liveIndex)} / {liveIndex}
-              </div>
-              <button onClick={stepForward} disabled={!isBrowsing} className="btn-secondary h-10 w-10 p-0 sm:h-11 sm:w-11" title={t('play.rewindNext')}><ChevronRight className="h-5 w-5" /></button>
-              <button onClick={goToLive} disabled={!isBrowsing} className={`h-10 px-3 text-sm sm:h-11 sm:px-4 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={t('play.rewindLive')}>
-                {isBrowsing ? <><Radio className="h-4 w-4" />{t('play.rewindLive')}</> : <ChevronsRight className="h-5 w-5" />}
-              </button>
-            </div>
-          )}
-
-          {phase === 'playing' && (
-            <div className="mt-3 hidden flex-wrap items-center justify-between gap-2 lg:flex">
-              {/* Resign sits on the far left, away from Hint, which gets pressed constantly. */}
-              <div className="flex items-center gap-3">
-                <button onClick={handleResignClick} className="btn-danger h-11 px-3 text-sm sm:px-4" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
-                <div className="text-sm">{statusNode}</div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.flip', { defaultValue: 'Flip board' })}>
-                  <FlipVertical2 className="h-4 w-4" />
-                </button>
-                {isPvP && (
-                  <>
-                    <button onClick={offerDraw} disabled={drawOffer !== null} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.offerDraw')}>
-                      <Handshake className="h-4 w-4" />{t('play.offerDraw')}
-                    </button>
-                    <button onClick={requestTakeback} disabled={takeback !== null || moves.length === 0} className="btn-secondary h-11 px-3 text-sm sm:px-4" title={t('play.takeback')}>
-                      <Undo2 className="h-4 w-4" />{t('play.takeback')}
-                    </button>
-                  </>
-                )}
-                <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 px-3 text-sm sm:px-4">
-                  {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
-                  {t('play.hint')}
-                </button>
-              </div>
-            </div>
-          )}
-          {/* Phone: one-line status under the board; everything else lives in the sticky bar. */}
-          {phase === 'playing' && <div className="mt-2 text-center text-sm lg:hidden">{statusNode}</div>}
-
-          {premoves.length > 0 && (
-            <div className="mt-2 flex items-center justify-center gap-2">
-              <button
-                onClick={() => { clearPremoves(); forceBoardSync(); }}
-                className="flex items-center gap-2 rounded-full border border-gold-500/50 bg-gold-500/15 px-3 py-1 text-xs font-medium text-chesscom-800 hover:bg-gold-500/25 dark:text-chesscom-100"
-                title={t('play.premoveClear', { defaultValue: 'Cancel premoves (Esc)' })}
-              >
-                <span className="font-mono">{premoves.map((p) => p.san).join(' → ')}</span>
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* SIDE PANEL — on phones the move list moves into the bottom sheet;
-            the coach and the post-game pill stay in the flow. */}
-        <div className="flex-1 space-y-3 lg:w-[360px] lg:flex-initial lg:max-w-md">
-          {showAlwaysCoach && coachReq && (
-            <CoachPanel
-              systemConfigured={coachConfigured}
-              request={coachReq}
-              autoPlay
-              triggerKey={`${lastClassifiedMove?.ply ?? 'h'}-${moves.length}`}
-              debounceMs={500}
-            />
-          )}
-
-          <div className="card hidden max-h-72 overflow-auto p-4 lg:block">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-chesscom-500">{t('review.moves')}</h3>
-            <MovesList moves={moves} />
-          </div>
-
-          {/* Compact pill in side panel after the user dismisses the modal — lets
-              them re-open it later without having to leave the page. */}
-          <AnimatePresence>
-            {phase === 'over' && result && gameOverDismissed && (
-              <motion.button
-                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                onClick={() => setGameOverDismissed(false)}
-                className="card-hover w-full p-3 text-left"
-              >
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="font-semibold">
-                    {result.result === '1/2-1/2' ? `½ ½ ${t('play.result.draw')}`
-                      : (result.result === '1-0' && userColor === 'white') || (result.result === '0-1' && userColor === 'black') ? `🏆 ${t('play.result.win')}`
-                      : `🤝 ${t('play.result.loss')}`}
-                  </span>
-                  <span className="text-xs text-ink-500">{t('play.showResult')}</span>
-                </div>
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {/* PHONE ACTION BAR — sticky, safe-area aware. Holds everything a
-          thumb needs mid-game so the board can take the full width above. */}
-      {phase !== 'setup' && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 backdrop-blur dark:border-ink-700 dark:bg-ink-900/95 lg:hidden"
-             style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          <div className="mx-auto flex max-w-7xl items-center gap-1.5 px-2 py-2">
-            <button onClick={stepBack} disabled={(browseIndex ?? liveIndex) === 0} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.rewindPrev')}><ChevronLeft className="h-5 w-5" /></button>
-            <button onClick={isBrowsing ? stepForward : goToLive} disabled={!isBrowsing} className={`h-11 w-11 shrink-0 p-0 ${isBrowsing ? 'btn-primary' : 'btn-secondary'}`} title={isBrowsing ? t('play.rewindNext') : t('play.rewindLive')}>
-              {isBrowsing ? <ChevronRight className="h-5 w-5" /> : <Radio className="h-4 w-4" />}
-            </button>
-            <button
-              onClick={() => setSheetOpen(true)}
-              onPointerDown={handleMovesPointerDown}
-              onPointerUp={handleMovesPointerUp}
-              onPointerCancel={() => { movesTouchStartY.current = null; }}
-              className="btn-secondary h-11 min-w-0 flex-1 px-2 text-sm"
-              title={reduceMotion ? undefined : t('play.swipeMoves', { defaultValue: 'Swipe up to open moves' })}
-            >
-              <ListOrdered className="h-4 w-4 shrink-0" />
-              <span className="truncate">{t('review.moves')}</span>
-              <span className="ml-1 rounded-full bg-ink-100 px-1.5 text-[11px] tabular-nums dark:bg-ink-800">{moves.length}</span>
-            </button>
-            {phase === 'playing' && (
-              <button onClick={requestHint} disabled={hintLoading || isBrowsing} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.hint')}>
-                {hintLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Lightbulb className="h-5 w-5" />}
-              </button>
-            )}
-            {isPvP && phase === 'playing' ? (
-              <div className="relative shrink-0">
-                <button onClick={() => setMoreOpen((o) => !o)} className="btn-secondary h-11 w-11 p-0" title={t('play.more', { defaultValue: 'More' })}><MoreHorizontal className="h-5 w-5" /></button>
-                {moreOpen && (
-                  <>
-                    <div className="fixed inset-0 z-[41]" onClick={() => setMoreOpen(false)} />
-                    <div className="absolute bottom-full right-0 z-[42] mb-2 w-52 space-y-1 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-900">
-                      <button onClick={() => { setMoreOpen(false); setFlipped((f) => !f); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><FlipVertical2 className="h-4 w-4" />{t('play.flip')}</button>
-                      <button onClick={() => { setMoreOpen(false); offerDraw(); }} disabled={drawOffer !== null} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Handshake className="h-4 w-4" />{t('play.offerDraw')}</button>
-                      <button onClick={() => { setMoreOpen(false); requestTakeback(); }} disabled={takeback !== null || moves.length === 0} className="btn-ghost h-10 w-full justify-start px-3 text-sm"><Undo2 className="h-4 w-4" />{t('play.takeback')}</button>
-                      <button onClick={() => { if (resignArmed) setMoreOpen(false); handleResignClick(); }} className="btn-ghost h-10 w-full justify-start px-3 text-sm text-bad" aria-live="polite"><Flag className="h-4 w-4" />{resignLabel}</button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <>
-                <button onClick={() => setFlipped((f) => !f)} className="btn-secondary h-11 w-11 shrink-0 p-0" title={t('play.flip', { defaultValue: 'Flip board' })}><FlipVertical2 className="h-5 w-5" /></button>
-                {phase === 'playing' && (
-                  <div className="relative shrink-0">
-                    {/* The flag keeps its size when armed, so nothing slides under the finger;
-                        the confirm prompt floats above it instead. */}
-                    {resignArmed && (
-                      <span role="status" className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg bg-bad px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg">
-                        {t('play.resignConfirm')}
-                      </span>
-                    )}
-                    <button onClick={handleResignClick} className={`btn-danger h-11 w-11 p-0 ${resignArmed ? 'ring-2 ring-bad ring-offset-2 ring-offset-white dark:ring-offset-ink-900' : ''}`} title={resignLabel} aria-label={resignLabel}>
-                      <Flag className="h-5 w-5" />
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* PHONE MOVES SHEET — tap or swipe to open; drag the handle/header down to dismiss. */}
-      <AnimatePresence>
-        {sheetOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[45] bg-black/40 lg:hidden"
-              onClick={() => setSheetOpen(false)}
-            />
-            <motion.div
-              initial={{ y: reduceMotion ? 0 : '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: reduceMotion ? 0 : '100%' }}
-              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }}
-              drag={reduceMotion ? false : 'y'}
-              dragControls={sheetDragControls}
-              dragListener={false}
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={{ top: 0, bottom: 0.45 }}
-              onDragEnd={(_, info) => {
-                if (info.offset.y > 80 || info.velocity.y > 500) setSheetOpen(false);
-              }}
-              className="fixed inset-x-0 bottom-0 z-[46] max-h-[70vh] rounded-t-2xl bg-white shadow-lift dark:bg-ink-900 lg:hidden"
-              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-            >
-              <button
-                onClick={() => setSheetOpen(false)}
-                onPointerDown={(event) => startSheetDrag(event)}
-                className="flex w-full flex-col items-center pt-2 touch-none"
-                aria-label={t('common.close', { defaultValue: 'Close' })}
-              >
-                <span className="h-1.5 w-10 rounded-full bg-ink-300 dark:bg-ink-600" />
-              </button>
-
-              <div
-                className="flex items-center justify-between px-4 pb-2 pt-1 touch-none"
-                onPointerDown={(event) => {
-                  if (!(event.target as HTMLElement).closest('button')) startSheetDrag(event);
-                }}
-              >
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-chesscom-500">{t('review.moves')}</h3>
-                <button
-                  onClick={() => setSheetOpen(false)}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  className="btn-ghost h-8 px-2 text-xs"
-                >
-                  {t('common.close', { defaultValue: 'Close' })}
-                </button>
-              </div>
-
-              <div className="max-h-[calc(70vh-4rem)] overflow-y-auto px-4 pb-4">
-                <MovesList moves={moves} />
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* BLUNDER WARNING MODAL */}
-      <AnimatePresence>
-        {blunder && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[55] flex items-end justify-center bg-black/40 p-4 sm:items-center">
-            <motion.div initial={{ y: 20, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 20, scale: 0.95 }}
-              className="card w-full max-w-md overflow-hidden shadow-lift">
-              <div className="flex items-center gap-3 border-b border-ink-100 bg-bad/10 px-5 py-3 dark:border-ink-700">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-bad/15 text-bad">
-                  <X className="h-4 w-4" />
-                </div>
-                <div className="font-semibold">{t(`play.warn.${blunder.classification}`, { defaultValue: t('play.warn.mistake') })}</div>
-              </div>
-              <div className="space-y-3 p-5 text-sm">
-                <p>{t('play.warnHelp')}</p>
-                {blunder.best_san && <p className="text-ink-500">{t('play.warnHint', { move: blunder.best_san })}</p>}
-                <div className="flex gap-2">
-                  <button onClick={tryAnotherMove} className="btn-primary flex-1">{t('play.tryAnother')}</button>
-                  <button onClick={() => commitMove(blunder.uci)} className="btn-secondary flex-1">{t('play.playAnyway')}</button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* GAME OVER MODAL */}
-      <AnimatePresence>
-        {phase === 'over' && result && !gameOverDismissed && (() => {
-          const isDraw = result.result === '1/2-1/2';
-          const isWin = (result.result === '1-0' && userColor === 'white') || (result.result === '0-1' && userColor === 'black');
-          const headerClass = isWin
-            ? 'border-accent-500/30 bg-accent-500/10 text-accent-700 dark:text-accent-300'
-            : isDraw
-              ? 'border-ink-300 bg-ink-100 text-ink-700 dark:border-ink-600 dark:bg-ink-800 dark:text-ink-200'
-              : 'border-bad/30 bg-bad/10 text-bad';
-          const headline = isDraw ? t('play.result.draw') : isWin ? t('play.result.win') : t('play.result.loss');
-          const emoji = isDraw ? '½ ½' : isWin ? '🏆' : '🤝';
-          return (
-            <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setGameOverDismissed(true)}
-              className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
-            >
-              <motion.div
-                initial={{ y: 24, scale: 0.92, opacity: 0 }}
-                animate={{ y: 0, scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 280, damping: 26 } }}
-                exit={{ y: 24, scale: 0.92, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-                className="card w-full max-w-md overflow-hidden shadow-lift"
-              >
-                <div className={`relative flex items-center gap-3 border-b px-5 py-4 ${headerClass}`}>
-                  <div className="text-3xl leading-none">{emoji}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xl font-bold leading-tight">{headline}</div>
-                    <div className="mt-0.5 text-xs opacity-80">{t(`play.reason.${result.reason}`, { defaultValue: result.reason })}</div>
-                  </div>
-                  <button
-                    onClick={() => setGameOverDismissed(true)}
-                    className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-black/5 dark:hover:bg-white/10"
-                    title={t('common.cancel')}
-                  ><X className="h-4 w-4" /></button>
-                </div>
-                <div className="space-y-3 p-5">
-                  <p className="text-sm text-ink-600 dark:text-ink-300">{t('play.overPrompt')}</p>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    {isPvP ? (
-                      rematch === 'them' ? (
-                        <button onClick={acceptRematch} className="btn-primary flex-1">
-                          <RefreshCw className="h-4 w-4" />{t('play.acceptRematch')}
-                        </button>
-                      ) : rematch === 'me' ? (
-                        <button disabled className="btn-primary flex-1">
-                          <Loader2 className="h-4 w-4 animate-spin" />{t('play.rematchOffered')}
-                        </button>
-                      ) : (
-                        <button onClick={offerRematch} className="btn-primary flex-1" title={rematchDeclined ? t('play.rematchDeclined') : undefined}>
-                          <RefreshCw className="h-4 w-4" />{t('play.rematch')}
-                        </button>
-                      )
-                    ) : (
-                      <button
-                        onClick={() => { setPhase('setup'); resetGameState(); }}
-                        className="btn-primary flex-1"
-                      >
-                        <Swords className="h-4 w-4" />{t('play.playAgain')}
-                      </button>
-                    )}
-                    {result.gameId ? (
-                      <button onClick={() => nav(`/review/${result.gameId}`)} className="btn-secondary flex-1">
-                        <Sparkles className="h-4 w-4" />{t('play.review')}
-                      </button>
-                    ) : (
-                      <button disabled className="btn-secondary flex-1" title={t('play.saving')}>
-                        <Loader2 className="h-4 w-4 animate-spin" />{t('play.saving')}
-                      </button>
-                    )}
-                  </div>
-                  {isPvP && rematchDeclined && rematch === null && (
-                    <p className="text-center text-xs text-ink-500">{t('play.rematchDeclined')}</p>
-                  )}
-                  {isPvP && (
-                    <button onClick={() => { socketRef.current?.disconnect(); setPhase('setup'); resetGameState(); nav('/play'); }} className="btn-ghost w-full text-xs text-ink-500">
-                      <Swords className="h-3.5 w-3.5" />{t('play.playAgain')}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setGameOverDismissed(true)}
-                    className="btn-ghost w-full text-xs text-ink-500"
-                  >
-                    {t('play.keepLooking')}
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
-    </div>
+    <PlayLayoutTemplate
+      phase={phase}
+      userColor={userColor}
+      turn={turn}
+      whiteMs={whiteMs}
+      blackMs={blackMs}
+      oppLabel={oppLabel}
+      userLabel={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))}
+      opponent={opponent}
+      connected={!!connected}
+      oppDisconnected={oppDisconnected}
+      isPvP={isPvP}
+      drawOffer={drawOffer}
+      takeback={takeback}
+      rematch={rematch}
+      displayedFen={displayedFen}
+      fen={fen}
+      orientation={orientation}
+      movable={movable}
+      onBoardMove={onBoardMove}
+      displayedLastMove={displayedLastMove}
+      boardArrows={boardArrows}
+      premoveArrows={premoveArrows}
+      boardKey={boardKey}
+      userBoardTheme={user?.profile.board_theme}
+      audience={user?.profile.audience}
+      kidPieceEmotions={user?.profile.kid_piece_emotions}
+      isBrowsing={isBrowsing}
+      lastClassifiedMove={lastClassifiedMove}
+      lastMoveDestSquare={lastMoveDestSquare}
+      positions={positions}
+      browseIndex={browseIndex}
+      liveIndex={liveIndex}
+      previewing={previewing}
+      hintLoading={hintLoading}
+      premoves={premoves}
+      showAlwaysCoach={showAlwaysCoach}
+      coachConfigured={coachConfigured}
+      coachReq={coachReq}
+      moves={moves}
+      result={result}
+      gameOverDismissed={gameOverDismissed}
+      setGameOverDismissed={setGameOverDismissed}
+      blunder={blunder}
+      sheetOpen={sheetOpen}
+      setSheetOpen={setSheetOpen}
+      moreOpen={moreOpen}
+      setMoreOpen={setMoreOpen}
+      reduceMotion={reduceMotion}
+      sheetDragControls={sheetDragControls}
+      startSheetDrag={startSheetDrag}
+      handleMovesPointerDown={handleMovesPointerDown}
+      handleMovesPointerUp={handleMovesPointerUp}
+      movesTouchStartY={movesTouchStartY}
+      rematchDeclined={rematchDeclined}
+      resignArmed={resignArmed}
+      resignLabel={resignLabel}
+      onResignClick={handleResignClick}
+      onStepBack={stepBack}
+      onStepForward={stepForward}
+      onGoToLive={goToLive}
+      onBrowseFirst={() => setBrowseIndex(0)}
+      onFlip={() => setFlipped((f) => !f)}
+      onOfferDraw={offerDraw}
+      onAcceptDraw={acceptDraw}
+      onDeclineDraw={declineDraw}
+      onRequestTakeback={requestTakeback}
+      onAcceptTakeback={acceptTakeback}
+      onDeclineTakeback={declineTakeback}
+      onRequestHint={requestHint}
+      onClearPremoves={() => {
+        clearPremoves();
+        forceBoardSync();
+      }}
+      onTryAnotherMove={tryAnotherMove}
+      onCommitMove={commitMove}
+      onOfferRematch={offerRematch}
+      onAcceptRematch={acceptRematch}
+      onPlayAgain={() => {
+        if (isPvP) {
+          socketRef.current?.disconnect();
+          setPhase('setup');
+          resetGameState();
+          nav('/play');
+        } else {
+          setPhase('setup');
+          resetGameState();
+        }
+      }}
+      onReview={(gid) => nav(`/review/${gid}`)}
+    />
   );
-}
-
-function TabButton({ active, onClick, icon: Icon, children }: { active: boolean; onClick: () => void; icon: React.ElementType; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors
-      ${active ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900' : 'bg-chesscom-100 text-chesscom-700 hover:bg-chesscom-200 dark:bg-chesscom-800 dark:text-chesscom-200 dark:hover:bg-chesscom-700'}`}>
-      <Icon className="h-4 w-4" /> {children}
-    </button>
-  );
-}
-
-function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: number) => void }) {
-  const { t } = useTranslation();
-  const lobby = useLobby();
-  const { user } = useAuth();
-  const [color, setColor] = useState<'white' | 'black' | 'random'>('random');
-  const [tc, setTc] = useState<typeof TIME_CONTROLS[number]>('rapid');
-  const [target, setTarget] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  // Sort: online first, then by name
-  const users = useMemo(() => {
-    const onlineSet = lobby.online;
-    return [...lobby.users].sort((a, b) => {
-      const ao = onlineSet.has(a.id) ? 1 : 0; const bo = onlineSet.has(b.id) ? 1 : 0;
-      if (ao !== bo) return bo - ao;
-      return a.display_name.localeCompare(b.display_name);
-    });
-  }, [lobby.users, lobby.online]);
-
-  async function sendChallenge() {
-    if (!target) return;
-    setBusy(true);
-    try {
-      await api.post('/api/challenges', { to_user_id: target, color, time_control: tc });
-      await lobby.refreshChallenges();
-    } finally { setBusy(false); }
-  }
-  async function cancel(id: number) {
-    await api.del(`/api/challenges/${id}`);
-    await lobby.refreshChallenges();
-  }
-  async function accept(id: number) {
-    const r = await api.post<{ game_id: number }>(`/api/challenges/${id}/accept`);
-    await lobby.refreshChallenges();
-    onChallengeAccepted(r.game_id);
-  }
-  async function decline(id: number) {
-    await api.post(`/api/challenges/${id}/decline`);
-    await lobby.refreshChallenges();
-  }
-
-  return (
-    <div className="space-y-4">
-      {lobby.incoming.length > 0 && (
-        <div className="card overflow-hidden">
-          <div className="section-header">
-            <div className="section-icon bg-accent-500/15 text-accent-600"><Swords className="h-4 w-4" /></div>
-            <div><div className="section-title">{t('challenge.incomingList')}</div></div>
-          </div>
-          <div className="divide-y divide-ink-100 dark:divide-ink-700">
-            {lobby.incoming.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 p-3 text-sm">
-                <span className="text-2xl">{c.from.avatar_emoji}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="truncate font-medium">{c.from.display_name}</div>
-                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
-                </div>
-                <button onClick={() => decline(c.id)} className="btn-ghost p-2"><X className="h-4 w-4" /></button>
-                <button onClick={() => accept(c.id)} className="btn-primary text-xs"><Check className="h-4 w-4" />{t('challenge.accept')}</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {lobby.outgoing.length > 0 && (
-        <div className="card overflow-hidden">
-          <div className="section-header">
-            <div className="section-icon bg-amber-500/15 text-amber-600"><Loader2 className="h-4 w-4 animate-spin" /></div>
-            <div><div className="section-title">{t('challenge.waiting')}</div></div>
-          </div>
-          <div className="divide-y divide-ink-100 dark:divide-ink-700">
-            {lobby.outgoing.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 p-3 text-sm">
-                <span className="text-2xl">{c.to.avatar_emoji}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="truncate font-medium">{c.to.display_name}</div>
-                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
-                </div>
-                <button onClick={() => cancel(c.id)} className="btn-secondary text-xs">{t('common.cancel')}</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="card overflow-hidden">
-        <div className="section-header">
-          <div className="section-icon bg-purple-500/15 text-purple-600"><UsersIcon className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('challenge.players')}</div>
-            <div className="section-desc">{t('challenge.playersDesc')}</div>
-          </div>
-        </div>
-        <div className="space-y-3 p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <div className="label mb-1">{t('challenge.opponentColor')}</div>
-              <div className="grid grid-cols-3 gap-1">
-                {(['white','random','black'] as const).map((c) => (
-                  <button key={c} onClick={() => setColor(c)} className={`btn text-xs ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="label mb-1">{t('play.timeControl')}</div>
-              <select className="input" value={tc} onChange={(e) => setTc(e.target.value as typeof TIME_CONTROLS[number])}>
-                {TIME_CONTROLS.map((tt) => <option key={tt} value={tt}>{t(`play.tc.${tt}`)}</option>)}
-              </select>
-            </div>
-          </div>
-          {users.length === 0 ? (
-            <div className="rounded-xl bg-ink-100 p-4 text-center text-sm text-ink-500 dark:bg-ink-800">
-              {t('challenge.noPlayers')}
-            </div>
-          ) : (
-            <div className="max-h-72 space-y-1 overflow-auto">
-              {users.map((u) => (
-                <button key={u.id} onClick={() => setTarget(u.id)}
-                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors
-                    ${target === u.id ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900' : 'hover:bg-chesscom-100 dark:hover:bg-chesscom-800'}`}>
-                  <span className="text-xl">{u.avatar_emoji}</span>
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">{u.display_name}</div>
-                    <div className="text-xs opacity-70">@{u.username}</div>
-                  </div>
-                  <span className={`h-2.5 w-2.5 rounded-full ${u.online ? 'bg-green-500' : 'bg-chesscom-400/60'}`} title={u.online ? 'online' : 'offline'} />
-                </button>
-              ))}
-            </div>
-          )}
-          <button onClick={sendChallenge} disabled={!target || busy} className="btn-primary w-full">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
-            {t('challenge.send')}
-          </button>
-        </div>
-      </div>
-
-      {void user}
-    </div>
-  );
-}
-
-function ClockBar({ timeMs, active, label, flip }: { timeMs: number; active: boolean; label: string; flip?: boolean }) {
-  // Under 30s the clock is the thing you need to read at a glance, so it grows
-  // and the row grows with it; under 10s it also goes red and pulses. Only for
-  // the side actually on the clock — a big number on the idle side is noise.
-  const urgent = active && timeMs > 0 && timeMs <= 30_000;
-  const critical = active && timeMs > 0 && timeMs < 10_000;
-  return (
-    <div className={`flex items-center justify-between rounded-md px-4 transition-all
-      ${urgent ? 'py-2.5' : 'py-2'}
-      ${active
-        ? (critical ? 'bg-bad text-white animate-pulse-soft' : 'bg-green-500 text-white')
-        : 'bg-chesscom-100 text-chesscom-500 dark:bg-chesscom-800 dark:text-chesscom-300'} ${flip ? '' : ''}`}>
-      <span className="text-xs font-semibold uppercase tracking-wide">{label}</span>
-      <span
-        className={`font-mono font-bold tabular-nums transition-all ${urgent ? 'text-3xl leading-none tracking-tight sm:text-4xl' : 'text-lg'}`}
-        aria-live={critical ? 'assertive' : 'off'}
-      >
-        {fmtClock(timeMs)}
-      </span>
-    </div>
-  );
-}
-
-function MovesList({ moves }: { moves: Move[] }) {
-  const rows: { num: number; w?: Move; b?: Move }[] = [];
-  for (let i = 0; i < moves.length; i += 2) rows.push({ num: i / 2 + 1, w: moves[i], b: moves[i + 1] });
-  if (rows.length === 0) return <div className="text-sm text-chesscom-400">—</div>;
-  return (
-    <div className="grid grid-cols-[auto,1fr,1fr] gap-x-3 gap-y-1 text-sm">
-      {/* `data-ply` is a stable hook for the browser tests, which need to count
-          what is really on the board rather than scrape SAN out of the DOM. */}
-      {rows.flatMap((r) => [
-        <span key={`n${r.num}`} className="text-chesscom-400">{r.num}.</span>,
-        <span key={`w${r.num}`} data-ply={r.w?.ply}>{r.w?.san ?? ''}{r.w?.classification && <ClsGlyph c={r.w.classification} />}</span>,
-        <span key={`b${r.num}`} data-ply={r.b?.ply}>{r.b?.san ?? ''}{r.b?.classification && <ClsGlyph c={r.b.classification} />}</span>,
-      ])}
-    </div>
-  );
-}
-
-function ClsGlyph({ c }: { c: Classification }) {
-  const map: Record<Classification, string> = {
-    brilliant: '!!', great: '!', best: '★', excellent: '✓', good: '·', book: '📖',
-    forced: '🔒', inaccuracy: '?!', mistake: '?', blunder: '??', miss: '✗',
-  };
-  const color: Record<Classification, string> = {
-    brilliant: 'text-move-brilliant', great: 'text-move-great', best: 'text-move-best',
-    excellent: 'text-move-excellent', good: 'text-move-good', book: 'text-move-book',
-    forced: 'text-move-forced', inaccuracy: 'text-move-inaccuracy',
-    mistake: 'text-move-mistake', blunder: 'text-move-blunder', miss: 'text-move-miss',
-  };
-  return <span className={`ml-1 text-[11px] font-bold ${color[c]}`}>{map[c]}</span>;
 }

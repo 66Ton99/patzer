@@ -104,3 +104,13 @@ export interface RatingRow {
   last_played_at: string | null;
   provisional: boolean;
 }
+
+export interface EngineLine {
+  uci: string;
+  san?: string;
+  pv_san: string[];
+  cp: number | null;
+  mate: number | null;
+  multipv?: number;
+}
+
