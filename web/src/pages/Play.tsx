@@ -904,95 +904,109 @@ export default function Play() {
   return (
     <PlayLayoutTemplate
       phase={phase}
-      userColor={userColor}
-      turn={turn}
-      whiteMs={whiteMs}
-      blackMs={blackMs}
-      oppLabel={oppLabel}
-      userLabel={user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black'))}
-      opponent={opponent}
-      connected={!!connected}
-      oppDisconnected={oppDisconnected}
-      isPvP={isPvP}
-      drawOffer={drawOffer}
-      takeback={takeback}
-      rematch={rematch}
-      displayedFen={displayedFen}
-      fen={fen}
-      orientation={orientation}
-      movable={movable}
-      onBoardMove={onBoardMove}
-      displayedLastMove={displayedLastMove}
-      boardArrows={boardArrows}
-      premoveArrows={premoveArrows}
-      boardKey={boardKey}
-      userBoardTheme={user?.profile.board_theme}
-      audience={user?.profile.audience}
-      kidPieceEmotions={user?.profile.kid_piece_emotions}
-      isBrowsing={isBrowsing}
-      lastClassifiedMove={lastClassifiedMove}
-      lastMoveDestSquare={lastMoveDestSquare}
-      positions={positions}
-      browseIndex={browseIndex}
-      liveIndex={liveIndex}
       previewing={previewing}
-      hintLoading={hintLoading}
-      premoves={premoves}
-      showAlwaysCoach={showAlwaysCoach}
-      coachConfigured={coachConfigured}
-      coachReq={coachReq}
       moves={moves}
+      premoves={premoves}
       result={result}
       gameOverDismissed={gameOverDismissed}
       setGameOverDismissed={setGameOverDismissed}
-      blunder={blunder}
-      sheetOpen={sheetOpen}
-      setSheetOpen={setSheetOpen}
-      moreOpen={moreOpen}
-      setMoreOpen={setMoreOpen}
-      reduceMotion={reduceMotion}
-      sheetDragControls={sheetDragControls}
-      startSheetDrag={startSheetDrag}
-      handleMovesPointerDown={handleMovesPointerDown}
-      handleMovesPointerUp={handleMovesPointerUp}
-      movesTouchStartY={movesTouchStartY}
-      rematchDeclined={rematchDeclined}
-      resignArmed={resignArmed}
-      resignLabel={resignLabel}
-      onResignClick={handleResignClick}
-      onStepBack={stepBack}
-      onStepForward={stepForward}
-      onGoToLive={goToLive}
-      onBrowseFirst={() => setBrowseIndex(0)}
-      onFlip={() => setFlipped((f) => !f)}
-      onOfferDraw={offerDraw}
-      onAcceptDraw={acceptDraw}
-      onDeclineDraw={declineDraw}
-      onRequestTakeback={requestTakeback}
-      onAcceptTakeback={acceptTakeback}
-      onDeclineTakeback={declineTakeback}
-      onRequestHint={requestHint}
-      onClearPremoves={() => {
-        clearPremoves();
-        forceBoardSync();
+      board={{
+        displayedFen,
+        fen,
+        orientation,
+        movable,
+        onBoardMove,
+        displayedLastMove,
+        boardArrows,
+        premoveArrows,
+        boardKey,
+        userBoardTheme: user?.profile.board_theme,
+        audience: user?.profile.audience,
+        kidPieceEmotions: user?.profile.kid_piece_emotions,
+        lastClassifiedMove,
+        lastMoveDestSquare,
+        onFlip: () => setFlipped((f) => !f),
       }}
-      onTryAnotherMove={tryAnotherMove}
-      onCommitMove={commitMove}
-      onOfferRematch={offerRematch}
-      onAcceptRematch={acceptRematch}
-      onDeclineRematch={declineRematch}
-      onPlayAgain={() => {
-        if (isPvP) {
-          socketRef.current?.disconnect();
-          setPhase('setup');
-          resetGameState();
-          nav('/play');
-        } else {
-          setPhase('setup');
-          resetGameState();
-        }
+      players={{
+        userColor,
+        turn,
+        whiteMs,
+        blackMs,
+        oppLabel,
+        userLabel: user?.profile.display_name ?? (userColor === 'white' ? t('play.white') : t('play.black')),
+        opponent,
+        connected: !!connected,
+        oppDisconnected,
+        isPvP,
       }}
-      onReview={(gid) => nav(`/review/${gid}`)}
+      negotiation={{
+        drawOffer,
+        takeback,
+        rematch,
+        rematchDeclined,
+        onOfferDraw: offerDraw,
+        onAcceptDraw: acceptDraw,
+        onDeclineDraw: declineDraw,
+        onRequestTakeback: requestTakeback,
+        onAcceptTakeback: acceptTakeback,
+        onDeclineTakeback: declineTakeback,
+        onOfferRematch: offerRematch,
+        onAcceptRematch: acceptRematch,
+        onDeclineRematch: declineRematch,
+      }}
+      navigation={{
+        isBrowsing,
+        positions,
+        browseIndex,
+        liveIndex,
+        onStepBack: stepBack,
+        onStepForward: stepForward,
+        onGoToLive: goToLive,
+        onBrowseFirst: () => setBrowseIndex(0),
+      }}
+      coach={{
+        showAlwaysCoach,
+        coachConfigured,
+        coachReq,
+        blunder,
+        onRequestHint: requestHint,
+        hintLoading,
+        onTryAnotherMove: tryAnotherMove,
+      }}
+      controls={{
+        resignArmed,
+        resignLabel,
+        onResignClick: handleResignClick,
+        onClearPremoves: () => {
+          clearPremoves();
+          forceBoardSync();
+        },
+        onCommitMove: commitMove,
+        onPlayAgain: () => {
+          if (isPvP) {
+            socketRef.current?.disconnect();
+            setPhase('setup');
+            resetGameState();
+            nav('/play');
+          } else {
+            setPhase('setup');
+            resetGameState();
+          }
+        },
+        onReview: (gid) => nav(`/review/${gid}`),
+      }}
+      sheet={{
+        sheetOpen,
+        setSheetOpen,
+        moreOpen,
+        setMoreOpen,
+        reduceMotion,
+        sheetDragControls,
+        startSheetDrag,
+        handleMovesPointerDown,
+        handleMovesPointerUp,
+        movesTouchStartY,
+      }}
     />
   );
 }

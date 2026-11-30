@@ -1,8 +1,7 @@
 import type React from 'react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useMutation } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
@@ -38,7 +37,6 @@ import MoveList from '../components/MoveList';
 import ThreatPanel from '../components/ThreatPanel';
 import ExplorerPanel from '../components/ExplorerPanel';
 import OpeningBanner from '../components/OpeningBanner';
-import { api } from '../api';
 
 export interface Position {
   fen: string;
@@ -56,8 +54,74 @@ export interface AnalysisProgress {
 
 export type { MovePick };
 
-export interface ReviewLayoutTemplateProps {
+export interface ReviewBoardProps {
   userTheme?: string;
+  orientation: 'white' | 'black';
+  onFlip: () => void;
+  positions: Position[];
+  pos?: Position;
+  ply: number;
+  setPly: (p: number | ((prev: number) => number)) => void;
+  currentFen: string;
+  arrow: unknown[];
+  move?: AnalyzedMove;
+  currentEvalCp: number;
+}
+
+export interface ReviewAnalysisProps {
+  analysis: AnalysisResult | null;
+  analyzing: boolean;
+  analyzeProgress: AnalysisProgress | null;
+  analyzingLabel: string;
+  onAnalyze: (depth: number, force?: boolean) => void;
+  requestedDepth: number;
+  setRequestedDepth: (d: number) => void;
+  showDepthControl: boolean;
+  setShowDepthControl: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+export interface ReviewKeyMomentsProps {
+  onPick: (p: MovePick) => void;
+  pick: MovePick | null;
+  setPick: (p: MovePick | null) => void;
+  stepPick: (dir: 1 | -1) => void;
+  pickIndex: number;
+  pickedPlies: number[];
+  pickedSet: Set<number> | null;
+}
+
+export interface ReviewEngineLinesProps {
+  linesEnabled: boolean;
+  setLinesEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+  lines: EngineLine[];
+  linesLoading: boolean;
+  linesError: boolean;
+  setLinesHover: (l: EngineLine | null) => void;
+  setExplorerHover: (uci: string | null) => void;
+}
+
+export interface ReviewToolbarProps {
+  linkCopied: boolean;
+  onShare: () => void;
+  isStarred: boolean;
+  onToggleBookmark: () => void;
+  showNotes: boolean;
+  setShowNotes: React.Dispatch<React.SetStateAction<boolean>>;
+  notesDraft: string;
+  setNotesDraft: (s: string) => void;
+  onSaveNotes: () => void;
+  notesSavedAt: number | null;
+  notesOriginal: string;
+}
+
+export interface ReviewCoachProps {
+  coachConfigured: boolean;
+  coachReq: (() => { url: string; body: Record<string, unknown> }) | null;
+  reviewProse: GameReviewProse | null;
+  setReviewProse: React.Dispatch<React.SetStateAction<GameReviewProse | null>>;
+}
+
+export interface ReviewLayoutTemplateProps {
   gameId: number;
   game: {
     white: string;
@@ -69,52 +133,19 @@ export interface ReviewLayoutTemplateProps {
     bookmarked?: number | boolean | null;
     notes?: string | null;
   };
-  analysis: AnalysisResult | null;
-  orientation: 'white' | 'black';
   userColor?: 'white' | 'black' | null;
-  positions: Position[];
-  pos?: Position;
-  ply: number;
-  setPly: (p: number | ((prev: number) => number)) => void;
-  move?: AnalyzedMove;
-  currentEvalCp: number;
-  currentFen: string;
-  arrow: unknown[];
   eco: string | null;
   openingName: string | null;
-  reviewProse: GameReviewProse | null;
-  setReviewProse: React.Dispatch<React.SetStateAction<GameReviewProse | null>>;
-  analyzing: boolean;
-  analyzeProgress: AnalysisProgress | null;
-  analyzingLabel: string;
-  onAnalyze: (depth: number, force?: boolean) => void;
-  requestedDepth: number;
-  setRequestedDepth: (d: number) => void;
-  showDepthControl: boolean;
-  setShowDepthControl: React.Dispatch<React.SetStateAction<boolean>>;
-  coachConfigured: boolean;
-  coachReq: (() => { url: string; body: Record<string, unknown> }) | null;
   playOn?: string | null;
-  onPick: (p: MovePick) => void;
-  pick: MovePick | null;
-  setPick: (p: MovePick | null) => void;
-  stepPick: (dir: 1 | -1) => void;
-  pickIndex: number;
-  pickedPlies: number[];
-  pickedSet: Set<number> | null;
   tab: 'moves' | 'report' | 'moments';
   setTab: (t: 'moves' | 'report' | 'moments') => void;
   tabsRef: React.Ref<HTMLDivElement>;
-  linesEnabled: boolean;
-  setLinesEnabled: React.Dispatch<React.SetStateAction<boolean>>;
-  lines: EngineLine[];
-  linesLoading: boolean;
-  linesError: boolean;
-  setLinesHover: (l: EngineLine | null) => void;
-  setExplorerHover: (uci: string | null) => void;
-  onFlip: () => void;
-  linkCopied: boolean;
-  onShare: () => void;
+  board: ReviewBoardProps;
+  analysisState: ReviewAnalysisProps;
+  keyMoments: ReviewKeyMomentsProps;
+  engineLines: ReviewEngineLinesProps;
+  toolbar: ReviewToolbarProps;
+  coach: ReviewCoachProps;
 }
 
 export function ReviewSkeletonTemplate() {
@@ -137,56 +168,71 @@ export function ReviewSkeletonTemplate() {
 }
 
 export function ReviewLayoutTemplate({
-  userTheme,
   gameId,
   game,
-  analysis,
-  orientation,
   userColor,
-  positions,
-  pos,
-  ply,
-  setPly,
-  move,
-  currentEvalCp,
-  currentFen,
-  arrow,
   eco,
   openingName,
-  reviewProse,
-  setReviewProse,
-  analyzing,
-  analyzeProgress,
-  analyzingLabel,
-  onAnalyze,
-  requestedDepth,
-  setRequestedDepth,
-  showDepthControl,
-  setShowDepthControl,
-  coachConfigured,
-  coachReq,
   playOn,
-  onPick,
-  pick,
-  setPick,
-  stepPick,
-  pickIndex,
-  pickedPlies,
-  pickedSet,
   tab,
   setTab,
   tabsRef,
-  linesEnabled,
-  setLinesEnabled,
-  lines,
-  linesLoading,
-  linesError,
-  setLinesHover,
-  setExplorerHover,
-  onFlip,
-  linkCopied,
-  onShare,
+  board,
+  analysisState,
+  keyMoments,
+  engineLines,
+  toolbar,
+  coach,
 }: ReviewLayoutTemplateProps) {
+  const {
+    userTheme,
+    orientation,
+    onFlip,
+    positions,
+    pos,
+    ply,
+    setPly,
+    currentFen,
+    arrow,
+    move,
+    currentEvalCp,
+  } = board;
+  const {
+    analysis,
+    analyzing,
+    analyzeProgress,
+    analyzingLabel,
+    onAnalyze,
+    requestedDepth,
+    setRequestedDepth,
+    showDepthControl,
+    setShowDepthControl,
+  } = analysisState;
+  const {
+    onPick,
+    pick,
+    setPick,
+    stepPick,
+    pickIndex,
+    pickedPlies,
+    pickedSet,
+  } = keyMoments;
+  const {
+    linesEnabled,
+    setLinesEnabled,
+    lines,
+    linesLoading,
+    linesError,
+    setLinesHover,
+    setExplorerHover,
+  } = engineLines;
+  const {
+    coachConfigured,
+    coachReq,
+    reviewProse,
+    setReviewProse,
+  } = coach;
+
   const { t } = useTranslation();
 
   return (
@@ -516,12 +562,8 @@ export function ReviewLayoutTemplate({
               <ExplorerPanel fen={currentFen} onPreview={setExplorerHover} />
 
               <GameMetaToolbar
-                gameId={gameId}
-                bookmarked={!!game.bookmarked}
-                notes={game.notes ?? ''}
+                toolbar={toolbar}
                 onFlip={onFlip}
-                linkCopied={linkCopied}
-                onShare={onShare}
               />
 
               <ExportRow
@@ -538,53 +580,32 @@ export function ReviewLayoutTemplate({
 }
 
 function GameMetaToolbar({
-  gameId,
-  bookmarked,
-  notes,
+  toolbar,
   onFlip,
-  onShare,
-  linkCopied,
 }: {
-  gameId: number;
-  bookmarked: boolean;
-  notes: string;
+  toolbar: ReviewToolbarProps;
   onFlip: () => void;
-  onShare: () => void;
-  linkCopied: boolean;
 }) {
   const { t } = useTranslation();
-  const [showNotes, setShowNotes] = useState(false);
-  const [draft, setDraft] = useState(notes);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
-  useEffect(() => {
-    setDraft(notes);
-  }, [notes]);
-
-  const star = useMutation({
-    mutationFn: (next: boolean) => api.patch(`/api/games/${gameId}/bookmark`, { bookmarked: next }),
-  });
-  const [isStarred, setStarred] = useState(bookmarked);
-  useEffect(() => {
-    setStarred(bookmarked);
-  }, [bookmarked]);
-
-  const saveNotes = useMutation({
-    mutationFn: (text: string) => api.patch(`/api/games/${gameId}/notes`, { notes: text }),
-    onSuccess: () => {
-      setSavedAt(Date.now());
-      setTimeout(() => setSavedAt(null), 1400);
-    },
-  });
+  const {
+    linkCopied,
+    onShare,
+    isStarred,
+    onToggleBookmark,
+    showNotes,
+    setShowNotes,
+    notesDraft,
+    setNotesDraft,
+    onSaveNotes,
+    notesSavedAt,
+    notesOriginal,
+  } = toolbar;
 
   return (
     <div className="card overflow-hidden">
       <div className="flex flex-wrap items-center gap-1 px-2 py-1.5">
         <button
-          onClick={() => {
-            const next = !isStarred;
-            setStarred(next);
-            star.mutate(next);
-          }}
+          onClick={onToggleBookmark}
           className={`btn-ghost px-2 py-1 text-xs ${isStarred ? 'text-gold-600 dark:text-gold-400' : ''}`}
           title={t('shortcuts.bookmark', { defaultValue: 'Toggle bookmark' })}
         >
@@ -613,16 +634,16 @@ function GameMetaToolbar({
         >
           <NotebookPen className="h-3.5 w-3.5" />
           {t('review.notes', { defaultValue: 'Notes' })}
-          {notes && !showNotes && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-gold-500" />}
+          {notesOriginal && !showNotes && <span className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-gold-500" />}
         </button>
       </div>
       {showNotes && (
         <div className="border-t border-chesscom-200 p-2 dark:border-chesscom-700">
           <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            value={notesDraft}
+            onChange={(e) => setNotesDraft(e.target.value)}
             onBlur={() => {
-              if (draft !== notes) saveNotes.mutate(draft);
+              if (notesDraft !== notesOriginal) onSaveNotes();
             }}
             placeholder={t('review.notesPlaceholder', { defaultValue: 'Your private notes on this game…' })}
             className="input min-h-[88px] w-full resize-y text-sm"
@@ -630,9 +651,9 @@ function GameMetaToolbar({
           <div className="mt-1 flex items-center justify-between text-[11px] text-chesscom-400">
             <span>{t('review.notesPrivate', { defaultValue: 'Only you can see this.' })}</span>
             <span>
-              {savedAt
+              {notesSavedAt
                 ? t('common.saved', { defaultValue: 'Saved' })
-                : draft !== notes
+                : notesDraft !== notesOriginal
                 ? t('review.notesUnsaved', { defaultValue: 'Click outside to save' })
                 : ''}
             </span>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { Chess } from 'chess.js';
 import { soundForMove, inferMoveFlagsFromSan } from '../lib/sounds';
 import { api } from '../api';
@@ -268,6 +268,45 @@ export default function GameAnalyzer() {
     return () => { cancelled = true; window.clearTimeout(handle); };
   }, [linesEnabled, currentFen]);
 
+  const [showNotes, setShowNotes] = useState(false);
+  const [notesDraft, setNotesDraft] = useState(data?.game.notes ?? '');
+  const [notesSavedAt, setNotesSavedAt] = useState<number | null>(null);
+  const [isStarred, setStarred] = useState(Boolean(data?.game.bookmarked));
+
+  useEffect(() => {
+    if (data?.game) {
+      setNotesDraft(data.game.notes ?? '');
+    }
+  }, [data?.game.notes]);
+
+  useEffect(() => {
+    if (data?.game) {
+      setStarred(Boolean(data.game.bookmarked));
+    }
+  }, [data?.game.bookmarked]);
+
+  const starMut = useMutation({
+    mutationFn: (next: boolean) => api.patch(`/api/games/${gameId}/bookmark`, { bookmarked: next }),
+  });
+
+  const saveNotesMut = useMutation({
+    mutationFn: (text: string) => api.patch(`/api/games/${gameId}/notes`, { notes: text }),
+    onSuccess: () => {
+      setNotesSavedAt(Date.now());
+      setTimeout(() => setNotesSavedAt(null), 1400);
+    },
+  });
+
+  const handleToggleBookmark = () => {
+    const next = !isStarred;
+    setStarred(next);
+    starMut.mutate(next);
+  };
+
+  const handleSaveNotes = () => {
+    saveNotesMut.mutate(notesDraft);
+  };
+
   if (isLoading || !data) return <ReviewSkeletonTemplate />;
 
   const move: AnalyzedMove | undefined = analysis?.moves[ply - 1];
@@ -353,55 +392,76 @@ export default function GameAnalyzer() {
 
   return (
     <ReviewLayoutTemplate
-      userTheme={user?.profile.board_theme}
       gameId={gameId}
       game={data.game}
-      analysis={analysis}
-      orientation={orientation}
       userColor={userColor}
-      positions={positions}
-      pos={pos}
-      ply={ply}
-      setPly={setPly}
-      move={move}
-      currentEvalCp={currentEvalCp}
-      currentFen={currentFen}
-      arrow={arrow}
       eco={eco}
       openingName={openingName}
-      reviewProse={reviewProse}
-      setReviewProse={setReviewProse}
-      analyzing={analyzing}
-      analyzeProgress={analyzeProgress}
-      analyzingLabel={analyzingLabel}
-      onAnalyze={analyze}
-      requestedDepth={requestedDepth}
-      setRequestedDepth={setRequestedDepth}
-      showDepthControl={showDepthControl}
-      setShowDepthControl={setShowDepthControl}
-      coachConfigured={coachConfigured}
-      coachReq={coachReq}
       playOn={playOn ?? null}
-      onPick={onPick}
-      pick={pick}
-      setPick={setPick}
-      stepPick={stepPick}
-      pickIndex={pickIndex}
-      pickedPlies={pickedPlies}
-      pickedSet={pickedSet}
       tab={tab}
       setTab={setTab}
       tabsRef={tabsRef}
-      linesEnabled={linesEnabled}
-      setLinesEnabled={setLinesEnabled}
-      lines={lines}
-      linesLoading={linesLoading}
-      linesError={linesError}
-      setLinesHover={setLinesHover}
-      setExplorerHover={setExplorerHover}
-      onFlip={() => setFlipped((f) => !f)}
-      linkCopied={linkCopied}
-      onShare={handleShare}
+      board={{
+        userTheme: user?.profile.board_theme,
+        orientation,
+        onFlip: () => setFlipped((f) => !f),
+        positions,
+        pos,
+        ply,
+        setPly,
+        currentFen,
+        arrow,
+        move,
+        currentEvalCp,
+      }}
+      analysisState={{
+        analysis,
+        analyzing,
+        analyzeProgress,
+        analyzingLabel,
+        onAnalyze: analyze,
+        requestedDepth,
+        setRequestedDepth,
+        showDepthControl,
+        setShowDepthControl,
+      }}
+      keyMoments={{
+        onPick,
+        pick,
+        setPick,
+        stepPick,
+        pickIndex,
+        pickedPlies,
+        pickedSet,
+      }}
+      engineLines={{
+        linesEnabled,
+        setLinesEnabled,
+        lines,
+        linesLoading,
+        linesError,
+        setLinesHover,
+        setExplorerHover,
+      }}
+      toolbar={{
+        linkCopied,
+        onShare: handleShare,
+        isStarred,
+        onToggleBookmark: handleToggleBookmark,
+        showNotes,
+        setShowNotes,
+        notesDraft,
+        setNotesDraft,
+        onSaveNotes: handleSaveNotes,
+        notesSavedAt,
+        notesOriginal: data.game.notes ?? '',
+      }}
+      coach={{
+        coachConfigured,
+        coachReq,
+        reviewProse,
+        setReviewProse,
+      }}
     />
   );
 }

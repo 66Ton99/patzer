@@ -50,21 +50,7 @@ export interface Premove {
   san: string;
 }
 
-export interface PlayLayoutTemplateProps {
-  phase: 'setup' | 'playing' | 'over';
-  userColor: 'white' | 'black';
-  turn: 'white' | 'black';
-  whiteMs: number;
-  blackMs: number;
-  oppLabel: string;
-  userLabel: string;
-  opponent: { display_name: string } | null;
-  connected: boolean;
-  oppDisconnected: boolean;
-  isPvP: boolean;
-  drawOffer: 'me' | 'them' | null;
-  takeback: 'me' | 'them' | null;
-  rematch: 'me' | 'them' | null;
+export interface PlayBoardState {
   displayedFen: string;
   fen: string;
   orientation: 'white' | 'black';
@@ -77,23 +63,72 @@ export interface PlayLayoutTemplateProps {
   userBoardTheme?: string;
   audience?: string;
   kidPieceEmotions?: number;
-  isBrowsing: boolean;
   lastClassifiedMove?: { ply: number; san: string; uci: string; classification: Classification; cp_loss: number; best_san: string | null; fen_before: string } | null;
   lastMoveDestSquare?: string;
+  onFlip: () => void;
+}
+
+export interface PlayPlayersState {
+  userColor: 'white' | 'black';
+  turn: 'white' | 'black';
+  whiteMs: number;
+  blackMs: number;
+  oppLabel: string;
+  userLabel: string;
+  opponent: { display_name: string } | null;
+  connected: boolean;
+  oppDisconnected: boolean;
+  isPvP: boolean;
+}
+
+export interface PlayNegotiationState {
+  drawOffer: 'me' | 'them' | null;
+  takeback: 'me' | 'them' | null;
+  rematch: 'me' | 'them' | null;
+  rematchDeclined: boolean;
+  onOfferDraw: () => void;
+  onAcceptDraw: () => void;
+  onDeclineDraw: () => void;
+  onRequestTakeback: () => void;
+  onAcceptTakeback: () => void;
+  onDeclineTakeback: () => void;
+  onOfferRematch: () => void;
+  onAcceptRematch: () => void;
+  onDeclineRematch: () => void;
+}
+
+export interface PlayNavigationState {
+  isBrowsing: boolean;
   positions: Position[];
   browseIndex: number | null;
   liveIndex: number;
-  previewing: boolean;
-  hintLoading: boolean;
-  premoves: Premove[];
+  onStepBack: () => void;
+  onStepForward: () => void;
+  onGoToLive: () => void;
+  onBrowseFirst: () => void;
+}
+
+export interface PlayCoachState {
   showAlwaysCoach: boolean;
   coachConfigured: boolean;
   coachReq: any;
-  moves: Move[];
-  result: any;
-  gameOverDismissed: boolean;
-  setGameOverDismissed: (d: boolean) => void;
   blunder: { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number } | null;
+  onRequestHint: () => void;
+  hintLoading: boolean;
+  onTryAnotherMove: () => void;
+}
+
+export interface PlayControlsState {
+  resignArmed: boolean;
+  resignLabel: string;
+  onResignClick: () => void;
+  onClearPremoves: () => void;
+  onCommitMove: (uci: string) => void;
+  onPlayAgain: () => void;
+  onReview: (gameId: number) => void;
+}
+
+export interface PlaySheetState {
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
   moreOpen: boolean;
@@ -104,111 +139,132 @@ export interface PlayLayoutTemplateProps {
   handleMovesPointerDown: (e: React.PointerEvent) => void;
   handleMovesPointerUp: (e: React.PointerEvent) => void;
   movesTouchStartY: React.MutableRefObject<number | null>;
-  rematchDeclined: boolean;
-  resignArmed: boolean;
-  resignLabel: string;
-  onResignClick: () => void;
-  onStepBack: () => void;
-  onStepForward: () => void;
-  onGoToLive: () => void;
-  onBrowseFirst: () => void;
-  onFlip: () => void;
-  onOfferDraw: () => void;
-  onAcceptDraw: () => void;
-  onDeclineDraw: () => void;
-  onRequestTakeback: () => void;
-  onAcceptTakeback: () => void;
-  onDeclineTakeback: () => void;
-  onRequestHint: () => void;
-  onClearPremoves: () => void;
-  onTryAnotherMove: () => void;
-  onCommitMove: (uci: string) => void;
-  onOfferRematch: () => void;
-  onAcceptRematch: () => void;
-  onDeclineRematch: () => void;
-  onPlayAgain: () => void;
-  onReview: (gameId: number) => void;
+}
+
+export interface PlayLayoutTemplateProps {
+  phase: 'setup' | 'playing' | 'over';
+  previewing: boolean;
+  moves: Move[];
+  premoves: Premove[];
+  result: any;
+  gameOverDismissed: boolean;
+  setGameOverDismissed: (d: boolean) => void;
+  board: PlayBoardState;
+  players: PlayPlayersState;
+  negotiation: PlayNegotiationState;
+  navigation: PlayNavigationState;
+  coach: PlayCoachState;
+  controls: PlayControlsState;
+  sheet: PlaySheetState;
 }
 
 export function PlayLayoutTemplate({
   phase,
-  userColor,
-  turn,
-  whiteMs,
-  blackMs,
-  oppLabel,
-  userLabel,
-  opponent,
-  connected,
-  oppDisconnected,
-  isPvP,
-  drawOffer,
-  takeback,
-  rematch,
-  displayedFen,
-  fen,
-  orientation,
-  movable,
-  onBoardMove,
-  displayedLastMove,
-  boardArrows,
-  premoveArrows,
-  boardKey,
-  userBoardTheme,
-  audience,
-  kidPieceEmotions,
-  isBrowsing,
-  lastClassifiedMove,
-  lastMoveDestSquare,
-  positions,
-  browseIndex,
-  liveIndex,
   previewing,
-  hintLoading,
-  premoves,
-  showAlwaysCoach,
-  coachConfigured,
-  coachReq,
   moves,
+  premoves,
   result,
   gameOverDismissed,
   setGameOverDismissed,
-  blunder,
-  sheetOpen,
-  setSheetOpen,
-  moreOpen,
-  setMoreOpen,
-  reduceMotion,
-  sheetDragControls,
-  startSheetDrag,
-  handleMovesPointerDown,
-  handleMovesPointerUp,
-  movesTouchStartY,
-  rematchDeclined,
-  resignArmed,
-  resignLabel,
-  onResignClick,
-  onStepBack,
-  onStepForward,
-  onGoToLive,
-  onBrowseFirst,
-  onFlip,
-  onOfferDraw,
-  onAcceptDraw,
-  onDeclineDraw,
-  onRequestTakeback,
-  onAcceptTakeback,
-  onDeclineTakeback,
-  onRequestHint,
-  onClearPremoves,
-  onTryAnotherMove,
-  onCommitMove,
-  onOfferRematch,
-  onAcceptRematch,
-  onDeclineRematch,
-  onPlayAgain,
-  onReview,
+  board,
+  players,
+  negotiation,
+  navigation,
+  coach,
+  controls,
+  sheet,
 }: PlayLayoutTemplateProps) {
+  const {
+    displayedFen,
+    fen,
+    orientation,
+    movable,
+    onBoardMove,
+    displayedLastMove,
+    boardArrows,
+    premoveArrows,
+    boardKey,
+    userBoardTheme,
+    audience,
+    kidPieceEmotions,
+    lastClassifiedMove,
+    lastMoveDestSquare,
+    onFlip,
+  } = board;
+
+  const {
+    userColor,
+    turn,
+    whiteMs,
+    blackMs,
+    oppLabel,
+    userLabel,
+    opponent,
+    connected,
+    oppDisconnected,
+    isPvP,
+  } = players;
+
+  const {
+    drawOffer,
+    takeback,
+    rematch,
+    rematchDeclined,
+    onOfferDraw,
+    onAcceptDraw,
+    onDeclineDraw,
+    onRequestTakeback,
+    onAcceptTakeback,
+    onDeclineTakeback,
+    onOfferRematch,
+    onAcceptRematch,
+    onDeclineRematch,
+  } = negotiation;
+
+  const {
+    isBrowsing,
+    positions,
+    browseIndex,
+    liveIndex,
+    onStepBack,
+    onStepForward,
+    onGoToLive,
+    onBrowseFirst,
+  } = navigation;
+
+  const {
+    showAlwaysCoach,
+    coachConfigured,
+    coachReq,
+    blunder,
+    onRequestHint,
+    hintLoading,
+    onTryAnotherMove,
+  } = coach;
+
+  const {
+    resignArmed,
+    resignLabel,
+    onResignClick,
+    onClearPremoves,
+    onCommitMove,
+    onPlayAgain,
+    onReview,
+  } = controls;
+
+  const {
+    sheetOpen,
+    setSheetOpen,
+    moreOpen,
+    setMoreOpen,
+    reduceMotion,
+    sheetDragControls,
+    startSheetDrag,
+    handleMovesPointerDown,
+    handleMovesPointerUp,
+    movesTouchStartY,
+  } = sheet;
+
   const { t } = useTranslation();
 
   const statusNode = isBrowsing ? (
@@ -224,7 +280,10 @@ export function PlayLayoutTemplate({
   return (
     <div className="mx-auto max-w-7xl pb-24 lg:pb-0">
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
-        {/* BOARD COLUMN — full width on lg+ (max 760px). */}
+        {/* BOARD COLUMN — full width on lg+ (max 760px). The BOARD ELEMENT
+            below uses aspect-square + a viewport-height-aware max-width so the
+            board shrinks vertically on short screens without making the
+            column itself narrow. */}
         <div className="mx-auto w-full lg:mx-0 lg:flex-1 lg:max-w-[760px]">
           <ClockBar
             timeMs={userColor === 'white' ? blackMs : whiteMs}
@@ -422,9 +481,9 @@ export function PlayLayoutTemplate({
                 <button
                   onClick={onRequestHint}
                   disabled={hintLoading || isBrowsing}
-                  className="btn-primary h-11 px-4 text-sm sm:px-5"
+                  className="btn-secondary h-11 px-3 text-sm sm:px-4"
                 >
-                  <Lightbulb className="h-4 w-4" />
+                  {hintLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lightbulb className="h-4 w-4" />}
                   {t('play.hint')}
                 </button>
               </div>
@@ -638,7 +697,7 @@ export function PlayLayoutTemplate({
         </div>
       )}
 
-      {/* PHONE MOVES SHEET */}
+      {/* PHONE MOVES SHEET — tap or swipe to open; drag the handle/header down to dismiss. */}
       <AnimatePresence>
         {sheetOpen && (
           <>
@@ -646,27 +705,24 @@ export function PlayLayoutTemplate({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[45] bg-black/40 lg:hidden"
               onClick={() => setSheetOpen(false)}
-              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
             />
             <motion.div
-              initial={{ y: '100%' }}
+              initial={{ y: reduceMotion ? 0 : '100%' }}
               animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={
-                reduceMotion
-                  ? { duration: 0.15 }
-                  : { type: 'spring', damping: 28, stiffness: 320 }
-              }
+              exit={{ y: reduceMotion ? 0 : '100%' }}
+              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }}
               drag={reduceMotion ? false : 'y'}
               dragControls={sheetDragControls}
               dragListener={false}
-              dragConstraints={{ top: 0 }}
-              dragElastic={{ top: 0, bottom: 0.4 }}
-              onDragEnd={(_e, info) => {
-                if (info.offset.y > 80 || info.velocity.y > 400) setSheetOpen(false);
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.45 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 80 || info.velocity.y > 500) setSheetOpen(false);
               }}
-              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[70vh] flex-col rounded-t-2xl border-t border-ink-200 bg-white shadow-lift dark:border-ink-700 dark:bg-ink-900 lg:hidden"
+              className="fixed inset-x-0 bottom-0 z-[46] max-h-[70vh] rounded-t-2xl bg-white shadow-lift dark:bg-ink-900 lg:hidden"
+              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
             >
               <button
                 type="button"

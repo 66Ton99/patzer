@@ -39,6 +39,11 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
     nav('/login');
   }
 
+  // The pills keep their titles in every language, so on a laptop (and more
+  // so for an admin, or in German or Bulgarian) they can be wider than the
+  // bar and the strip scrolls sideways. Two things keep every destination
+  // reachable with a plain mouse: an arrow on whichever edge has more pills
+  // behind it, and the current page's pill is always scrolled into view.
   const navScrollRef = useRef<HTMLDivElement | null>(null);
   const [navMore, setNavMore] = useState({ left: false, right: false });
 

@@ -216,12 +216,13 @@ export function AppLayoutTemplate({
           </nav>
 
           {/* Right cluster */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex flex-1 items-center justify-end gap-2 md:flex-none">
+            {/* Command palette quick-trigger — visible cue for ⌘K. */}
             {onOpenPalette && (
               <button
                 onClick={onOpenPalette}
-                className="hidden shrink-0 items-center gap-2 rounded-lg border border-chesscom-700 bg-chesscom-800/70 px-2.5 py-1.5 text-xs text-chesscom-300 hover:border-chesscom-600 hover:text-white min-[1800px]:flex"
-                title={t('palette.open', { defaultValue: 'Command palette (⌘K)' })}
+                className="hidden shrink-0 items-center gap-2 rounded-md border border-chesscom-700 bg-chesscom-800/70 px-2.5 py-1.5 text-xs text-chesscom-300 hover:bg-chesscom-800 hover:text-white sm:inline-flex"
+                title={t('palette.open')}
               >
                 <Search className="h-3.5 w-3.5" />
                 <span className="hidden min-[1800px]:inline">{t('palette.search', { defaultValue: 'Search' })}</span>
