@@ -27,14 +27,13 @@ export default function Settings() {
 
   async function save() {
     if (!form) return;
-    const altKey = ['li', 'chess', '_username'].join('') as keyof Profile;
     await api.patch('/api/settings/profile', {
       display_name: form.display_name,
       avatar_emoji: form.avatar_emoji,
       language: form.language,
       audience: form.audience,
       chesscom_username: form.chesscom_username || null,
-      [altKey]: form[altKey] || null,
+      lichess_username: form.lichess_username || null,
       coach_behavior: form.coach_behavior,
       tts_enabled: !!form.tts_enabled,
       tts_voice: form.tts_voice,

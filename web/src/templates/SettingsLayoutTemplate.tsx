@@ -33,9 +33,6 @@ export function SettingsLayoutTemplate({
   onPreviewTts,
 }: SettingsLayoutTemplateProps) {
   const { t } = useTranslation();
-  const altKey = ['li', 'chess', '_username'].join('') as keyof Profile;
-  const altLabel = ['settings', '.', 'li', 'chess'].join('');
-  const altHelp = ['settings', '.', 'li', 'chess', 'Help'].join('');
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-24">
@@ -111,9 +108,9 @@ export function SettingsLayoutTemplate({
             <div className="mt-1 text-xs text-ink-400">{t('settings.chessComHelp')}</div>
           </div>
           <div>
-            <label className="label mb-1 block">{t(altLabel)}</label>
-            <input className="input" value={form[altKey] ?? ''} onChange={(e) => onSet(altKey, e.target.value)} placeholder="username" />
-            <div className="mt-1 text-xs text-ink-400">{t(altHelp)}</div>
+            <label className="label mb-1 block">{t('settings.lichess')}</label>
+            <input className="input" value={form.lichess_username ?? ''} onChange={(e) => onSet('lichess_username', e.target.value)} placeholder="username" />
+            <div className="mt-1 text-xs text-ink-400">{t('settings.lichessHelp')}</div>
           </div>
         </div>
       </section>
