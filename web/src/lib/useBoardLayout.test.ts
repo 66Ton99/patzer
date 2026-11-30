@@ -29,7 +29,7 @@ describe('useBoardLayout', () => {
     it('validates allowed layouts', () => {
       expect(isValidLayout('patzer')).toBe(true);
       expect(isValidLayout('chesscom')).toBe(true);
-      expect(isValidLayout('lichess')).toBe(false);
+      expect(isValidLayout('custom')).toBe(false);
       expect(isValidLayout('other')).toBe(false);
       expect(isValidLayout(null)).toBe(false);
       expect(isValidLayout(123)).toBe(false);
@@ -43,7 +43,7 @@ describe('useBoardLayout', () => {
       localStorage.setItem(LAYOUT_STORAGE_KEY, 'chesscom');
       expect(getStoredLayout()).toBe('chesscom');
 
-      localStorage.setItem(LAYOUT_STORAGE_KEY, 'lichess');
+      localStorage.setItem(LAYOUT_STORAGE_KEY, 'unsupported');
       expect(getStoredLayout()).toBe('patzer');
 
       localStorage.setItem(LAYOUT_STORAGE_KEY, 'invalid');
@@ -83,7 +83,6 @@ describe('useBoardLayout', () => {
             language: 'en',
             audience: 'intermediate',
             chesscom_username: null,
-            lichess_username: null,
             coach_behavior: 'on_demand',
             tts_enabled: 0,
             tts_voice: null,
@@ -98,7 +97,7 @@ describe('useBoardLayout', () => {
             sound_set: 'classic',
             move_sound_set: 'classic',
             kid_piece_emotions: 0,
-          },
+          } as never,
         },
         loading: false,
       });
@@ -123,7 +122,6 @@ describe('useBoardLayout', () => {
             language: 'en',
             audience: 'intermediate',
             chesscom_username: null,
-            lichess_username: null,
             coach_behavior: 'on_demand',
             tts_enabled: 0,
             tts_voice: null,
@@ -138,7 +136,7 @@ describe('useBoardLayout', () => {
             sound_set: 'classic',
             move_sound_set: 'classic',
             kid_piece_emotions: 0,
-          },
+          } as never,
         },
         loading: false,
         refresh: refreshMock,

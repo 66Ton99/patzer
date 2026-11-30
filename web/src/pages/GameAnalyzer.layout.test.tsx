@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../i18n';
 import GameAnalyzer from './GameAnalyzer';
-import { useAuth } from '../state/auth';
+import { useAuth, type Profile } from '../state/auth';
 import { LAYOUT_STORAGE_KEY } from '../lib/useBoardLayout';
 
 // Mock chessground
@@ -38,7 +38,6 @@ const dummyUser = {
     language: 'en' as const,
     audience: 'intermediate' as const,
     chesscom_username: null,
-    lichess_username: null,
     coach_behavior: 'on_demand' as const,
     tts_enabled: 0,
     tts_voice: null,
@@ -53,7 +52,7 @@ const dummyUser = {
     sound_set: 'classic' as const,
     move_sound_set: 'classic' as const,
     kid_piece_emotions: 0,
-  },
+  } as unknown as Profile,
 };
 
 const dummyGame = {

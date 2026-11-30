@@ -51,11 +51,11 @@ describe('/api/settings/profile - layout settings', () => {
     expect(row.board_layout).toBe('chesscom');
   });
 
-  it('rejects lichess as board_layout with 400', async () => {
+  it('rejects invalid layout as board_layout with 400', async () => {
     const res = await settingsRouter.request('/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: userCookie },
-      body: JSON.stringify({ board_layout: 'lichess' }),
+      body: JSON.stringify({ board_layout: 'invalid_layout' }),
     });
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: string };

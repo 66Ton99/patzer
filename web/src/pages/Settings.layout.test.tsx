@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../i18n';
 import Settings from './Settings';
-import { useAuth } from '../state/auth';
+import { useAuth, type Profile } from '../state/auth';
 import { LAYOUT_STORAGE_KEY } from '../lib/useBoardLayout';
 
 const { patch, get } = vi.hoisted(() => ({ patch: vi.fn(), get: vi.fn() }));
@@ -22,7 +22,6 @@ const dummyUser = {
     language: 'en' as const,
     audience: 'intermediate' as const,
     chesscom_username: null,
-    lichess_username: null,
     coach_behavior: 'on_demand' as const,
     tts_enabled: 0,
     tts_voice: null,
@@ -37,7 +36,7 @@ const dummyUser = {
     sound_set: 'classic' as const,
     move_sound_set: 'classic' as const,
     kid_piece_emotions: 0,
-  },
+  } as unknown as Profile,
 };
 
 beforeEach(async () => {
@@ -65,7 +64,6 @@ describe('Settings layout selection', () => {
     expect(screen.getByText('Layout')).toBeTruthy();
     expect(screen.getByText('Patzer')).toBeTruthy();
     expect(screen.getByText('Chess.com')).toBeTruthy();
-    expect(screen.queryByText('Lichess')).toBeNull();
   });
 
   it('allows picking chesscom layout and saves it', async () => {
