@@ -42,6 +42,7 @@ server/           Node + Hono API, SQLite, Stockfish driver, Ollama client
 web/              React + Vite + Tailwind
   src/components/ Reusable UI (board, eval bar/graph, captured pieces, …)
   src/pages/      Route-level pages
+  src/templates/  Pure JSX presentation templates separated from page logic
   src/locales/    i18next dictionaries
   src/lib/        Sounds, TTS, markdown, helpers
 ```

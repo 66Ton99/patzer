@@ -13,16 +13,17 @@ import {
 import {
   PlaySetupTemplate,
   PlayConnectingTemplate,
-  DIFFICULTIES,
-  TIME_CONTROLS,
 } from '../templates/PlaySetupTemplate';
 import { useAuth } from '../state/auth';
-import { useLobbyRefresh } from '../state/lobby';
+import { useLobby, useLobbyRefresh } from '../state/lobby';
 import { api } from '../api';
 import { ReconnectingSocket, type SocketLike } from '../lib/reconnectingSocket';
 import { soundForMove, inferMoveFlagsFromSan, playSound } from '../lib/sounds';
 import type { Difficulty, Classification } from '../types';
 import { parseFromPosition } from '../lib/fromPosition';
+
+export const DIFFICULTIES: Difficulty[] = ['kid', 'beginner', 'easy', 'medium', 'hard', 'master', 'stockfish'];
+export const TIME_CONTROLS = ['untimed', 'bullet', 'blitz', 'rapid', 'classical'] as const;
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -293,6 +294,49 @@ export default function Play() {
 
   // Refresh users + challenges when entering friend tab
   useLobbyRefresh(setupTab === 'friend');
+
+  const lobby = useLobby();
+  const [friendColor, setFriendColor] = useState<'white' | 'black' | 'random'>('random');
+  const [friendTc, setFriendTc] = useState<typeof TIME_CONTROLS[number]>('rapid');
+  const [friendTarget, setFriendTarget] = useState<number | null>(null);
+  const [challengeBusy, setChallengeBusy] = useState(false);
+
+  const friendUsers = useMemo(() => {
+    const onlineSet = lobby.online;
+    return [...lobby.users].sort((a, b) => {
+      const ao = onlineSet.has(a.id) ? 1 : 0;
+      const bo = onlineSet.has(b.id) ? 1 : 0;
+      if (ao !== bo) return bo - ao;
+      return a.display_name.localeCompare(b.display_name);
+    });
+  }, [lobby.users, lobby.online]);
+
+  async function sendChallenge() {
+    if (!friendTarget) return;
+    setChallengeBusy(true);
+    try {
+      await api.post('/api/challenges', { to_user_id: friendTarget, color: friendColor, time_control: friendTc });
+      await lobby.refreshChallenges();
+    } finally {
+      setChallengeBusy(false);
+    }
+  }
+
+  async function cancelChallenge(id: number) {
+    await api.del(`/api/challenges/${id}`);
+    await lobby.refreshChallenges();
+  }
+
+  async function acceptChallenge(id: number) {
+    const r = await api.post<{ game_id: number }>(`/api/challenges/${id}/accept`);
+    await lobby.refreshChallenges();
+    connectPvp(r.game_id);
+  }
+
+  async function declineChallenge(id: number) {
+    await api.post(`/api/challenges/${id}/decline`);
+    await lobby.refreshChallenges();
+  }
 
   // Local clock tick during play.
   //
@@ -806,7 +850,20 @@ export default function Play() {
         onDiscardBot={discardBotGame}
         onResumePvp={(gid) => nav(`/play?game=${gid}`)}
         onNormalGame={() => nav('/play')}
-        onFriendChallengeAccepted={(gid) => connectPvp(gid)}
+        incomingChallenges={lobby.incoming}
+        outgoingChallenges={lobby.outgoing}
+        friendUsers={friendUsers}
+        friendColor={friendColor}
+        setFriendColor={setFriendColor}
+        friendTc={friendTc}
+        setFriendTc={setFriendTc}
+        friendTarget={friendTarget}
+        setFriendTarget={setFriendTarget}
+        challengeBusy={challengeBusy}
+        onSendChallenge={sendChallenge}
+        onCancelChallenge={cancelChallenge}
+        onAcceptChallenge={acceptChallenge}
+        onDeclineChallenge={declineChallenge}
       />
     );
   }
@@ -923,6 +980,7 @@ export default function Play() {
       onCommitMove={commitMove}
       onOfferRematch={offerRematch}
       onAcceptRematch={acceptRematch}
+      onDeclineRematch={declineRematch}
       onPlayAgain={() => {
         if (isPvP) {
           socketRef.current?.disconnect();

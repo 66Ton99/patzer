@@ -8,7 +8,7 @@ import { api } from '../api';
 import { withBusyRetry } from '../lib/busyRetry';
 import { useAuth } from '../state/auth';
 import { parseFromPosition, playFromPosition, playFromUrl } from '../lib/fromPosition';
-import type { AnalysisResult, AnalyzedMove, KeyMomentSummary, PhaseSplit, EngineLine } from '../types';
+import type { AnalysisResult, AnalyzedMove, KeyMomentSummary, PhaseSplit } from '../types';
 import type { GameReviewProse } from '../components/GameReportPanel';
 import type { MovePick } from '../components/GameReportCard';
 import {
@@ -16,6 +16,15 @@ import {
   ReviewSkeletonTemplate,
   type AnalysisProgress,
 } from '../templates/ReviewLayoutTemplate';
+
+export interface EngineLine {
+  uci: string;
+  san: string;
+  pv_san: string[];
+  cp: number | null;
+  mate: number | null;
+  multipv: number;
+}
 
 interface GameDetail {
   game: {

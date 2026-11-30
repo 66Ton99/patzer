@@ -74,20 +74,21 @@ export default function Layout({ onOpenPalette, onOpenShortcuts }: LayoutProps) 
   return (
     <AppLayoutTemplate
       user={user}
-      version={version}
-      showChangelog={showChangelog}
+      uiLang={i18n.language}
       navOpen={navOpen}
+      setNavOpen={setNavOpen}
       adminOpen={adminOpen}
+      setAdminOpen={setAdminOpen}
       navMore={navMore}
       navScrollRef={navScrollRef}
       onNavScroll={handleNavScroll}
-      onSetNavOpen={setNavOpen}
-      onSetAdminOpen={setAdminOpen}
-      onShowChangelog={() => setShowChangelog(true)}
-      onCloseChangelog={() => setShowChangelog(false)}
-      onLogout={logout}
       onOpenPalette={onOpenPalette}
       onOpenShortcuts={onOpenShortcuts}
+      onLanguageChange={(code) => i18n.changeLanguage(code)}
+      onLogout={logout}
+      showChangelog={showChangelog}
+      setShowChangelog={setShowChangelog}
+      version={version}
     />
   );
 }

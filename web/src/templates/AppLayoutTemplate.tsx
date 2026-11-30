@@ -1,176 +1,217 @@
 import type React from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  LogOut,
-  Home,
-  Swords,
-  BookOpen,
-  Settings as SettingsIcon,
-  Users,
-  Server,
-  Menu,
-  X,
-  BarChart3,
-  Target,
-  Search,
-  Keyboard,
-  BookMarked,
-  ListChecks,
-  Microscope,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  GraduationCap,
+  Menu, X, Home, Swords, BookOpen, BarChart3, Target, GraduationCap,
+  BookMarked, ListChecks, Users, Microscope, Settings as SettingsIcon,
+  LogOut, Server, ChevronDown, ChevronLeft, ChevronRight,
+  Search, Keyboard,
 } from 'lucide-react';
-import type { User } from '../state/auth';
-import { cn } from '../lib/utils';
+function cn(...classes: (string | boolean | undefined | null)[]) {
+  return classes.filter(Boolean).join(' ');
+}
+import { LANGUAGES } from '../lib/languages';
 import { LogoMark, LogoLockup } from '../components/Logo';
-import { LANGUAGES, normalizeLanguage } from '../lib/languages';
 import UpdateNotice from '../components/UpdateNotice';
 import ChangelogModal from '../components/ChangelogModal';
 import GitHubStar from '../components/GitHubStar';
+import type { User } from '../state/auth';
 
 export interface AppLayoutTemplateProps {
   user: User | null;
-  version: string;
-  showChangelog: boolean;
+  uiLang: string;
   navOpen: boolean;
+  setNavOpen: (open: boolean) => void;
   adminOpen: boolean;
+  setAdminOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   navMore: { left: boolean; right: boolean };
-  navScrollRef: React.RefObject<HTMLDivElement | null>;
+  navScrollRef: React.Ref<HTMLDivElement>;
   onNavScroll: (side: 'left' | 'right') => void;
-  onSetNavOpen: (open: boolean) => void;
-  onSetAdminOpen: (open: boolean | ((o: boolean) => boolean)) => void;
-  onShowChangelog: () => void;
-  onCloseChangelog: () => void;
-  onLogout: () => void;
   onOpenPalette?: () => void;
   onOpenShortcuts?: () => void;
+  onLanguageChange: (code: string) => void;
+  onLogout: () => void;
+  showChangelog: boolean;
+  setShowChangelog: (show: boolean) => void;
+  version: string | null;
+}
+
+function NavPill({ to, icon: Icon, label }: { to: string; icon: React.ElementType; label: string }) {
+  return (
+    <NavLink
+      to={to}
+      end
+      title={label}
+      className={({ isActive }) =>
+        cn(
+          // scroll-mx: scrolled into view, a pill stops clear of the edge arrows.
+          'relative flex shrink-0 scroll-mx-8 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors 2xl:px-3',
+          isActive
+            ? 'text-white'
+            : 'text-chesscom-300 hover:bg-chesscom-800 hover:text-white',
+          isActive && 'after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-gold-500',
+        )
+      }
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      <span>{label}</span>
+    </NavLink>
+  );
+}
+
+function MobileNavItem({ to, icon: Icon, label }: { to: string; icon: React.ElementType; label: string }) {
+  return (
+    <NavLink
+      to={to}
+      end
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+          isActive
+            ? 'bg-gold-500 text-chesscom-900'
+            : 'text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
+        )
+      }
+    >
+      <Icon className="h-4 w-4" />
+      <span>{label}</span>
+    </NavLink>
+  );
 }
 
 export function AppLayoutTemplate({
   user,
-  version,
-  showChangelog,
+  uiLang,
   navOpen,
+  setNavOpen,
   adminOpen,
+  setAdminOpen,
   navMore,
   navScrollRef,
   onNavScroll,
-  onSetNavOpen,
-  onSetAdminOpen,
-  onShowChangelog,
-  onCloseChangelog,
-  onLogout,
   onOpenPalette,
   onOpenShortcuts,
+  onLanguageChange,
+  onLogout,
+  showChangelog,
+  setShowChangelog,
+  version,
 }: AppLayoutTemplateProps) {
-  const { t, i18n } = useTranslation();
-  const uiLang = normalizeLanguage(i18n.language);
+  const { t } = useTranslation();
+
+  // Pointer-only: keyboard and screen-reader users reach every pill by
+  // tabbing through the links, which scrolls the focused one into view.
+  function navScrollButton(side: 'left' | 'right') {
+    const Icon = side === 'left' ? ChevronLeft : ChevronRight;
+    return (
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        data-nav-scroll={side}
+        onClick={() => onNavScroll(side)}
+        className={cn(
+          'absolute inset-y-0 z-10 flex items-center from-chesscom-900 via-chesscom-900 to-transparent text-chesscom-200 hover:text-white',
+          side === 'left' ? 'left-0 bg-gradient-to-r pr-4' : 'right-0 bg-gradient-to-l pl-4',
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </button>
+    );
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-panel dark:bg-chesscom-950">
+    <div className="flex min-h-screen flex-col bg-panel dark:bg-chesscom-950">
       <UpdateNotice />
-
-      {/* Top bar */}
+      {/* Top bar — dark sage, horizontal nav. */}
       <header className="sticky top-0 z-30 bg-chesscom-900 text-white shadow-soft">
         <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-2 px-3 sm:px-6">
-          <NavLink to="/" className="flex items-center gap-2 pr-2">
-            <span className="sm:hidden"><LogoMark size={28} /></span>
-            <span className="hidden sm:inline"><LogoLockup size={24} /></span>
+          <NavLink to="/" className="flex shrink-0 items-center gap-2">
+            <LogoMark size={28} />
+            <span className="hidden text-base font-bold tracking-tight sm:inline">{t('app.name')}</span>
           </NavLink>
 
-          {/* Scrollable nav row */}
-          <nav className="relative flex flex-1 min-w-0 items-center gap-1">
-            {navMore.left && (
-              <button
-                type="button"
-                onClick={() => onNavScroll('left')}
-                data-nav-scroll="left"
-                aria-label={t('common.previous', { defaultValue: 'Scroll left' })}
-                className="absolute left-0 z-10 flex h-8 w-6 items-center justify-center rounded-l-lg bg-gradient-to-r from-chesscom-900 via-chesscom-900/90 to-transparent text-chesscom-300 hover:text-white"
+          {/* Desktop nav */}
+          <nav className="ml-4 hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
+            <div className="relative flex min-w-0 items-center">
+              {navMore.left && navScrollButton('left')}
+              {/* No scrollbar: it would squeeze the pills inside the 56px bar. The arrows show there is more. */}
+              <div
+                ref={navScrollRef}
+                className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-            )}
-
-            <div
-              ref={navScrollRef as React.LegacyRef<HTMLDivElement>}
-              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scroll-smooth py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-            >
-              <NavPill to="/" icon={Home} label={t('app.home')} />
-              <NavPill to="/play" icon={Swords} label={t('home.playTitle')} />
-              <NavPill to="/review" icon={BookOpen} label={t('home.reviewTitle')} />
-              <NavPill to="/insights" icon={BarChart3} label={t('insights.title', { defaultValue: 'Insights' })} />
-              <NavPill to="/train" icon={Target} label={t('train.nav', { defaultValue: 'Train' })} />
-              <NavPill to="/learn" icon={GraduationCap} label={t('learn.nav')} />
-              <NavPill to="/openings" icon={BookMarked} label={t('openings.nav', { defaultValue: 'Openings' })} />
-              <NavPill to="/plan" icon={ListChecks} label={t('plan.nav', { defaultValue: 'Plan' })} />
-              <NavPill to="/players" icon={Users} label={t('players.nav', { defaultValue: 'Players' })} />
-              <NavPill to="/lab" icon={Microscope} label={t('lab.nav', { defaultValue: 'Lab' })} />
+                <NavPill to="/" icon={Home} label={t('app.home')} />
+                <NavPill to="/play" icon={Swords} label={t('home.playTitle')} />
+                <NavPill to="/review" icon={BookOpen} label={t('home.reviewTitle')} />
+                <NavPill to="/insights" icon={BarChart3} label={t('insights.title', { defaultValue: 'Insights' })} />
+                <NavPill to="/train" icon={Target} label={t('train.nav', { defaultValue: 'Train' })} />
+                <NavPill to="/learn" icon={GraduationCap} label={t('learn.nav')} />
+                <NavPill to="/openings" icon={BookMarked} label={t('openings.nav', { defaultValue: 'Openings' })} />
+                <NavPill to="/plan" icon={ListChecks} label={t('plan.nav', { defaultValue: 'Plan' })} />
+                <NavPill to="/players" icon={Users} label={t('players.nav', { defaultValue: 'Players' })} />
+                <NavPill to="/lab" icon={Microscope} label={t('lab.nav', { defaultValue: 'Lab' })} />
+              </div>
+              {navMore.right && navScrollButton('right')}
             </div>
-
-            {navMore.right && (
-              <button
-                type="button"
-                onClick={() => onNavScroll('right')}
-                data-nav-scroll="right"
-                aria-label={t('common.next', { defaultValue: 'Scroll right' })}
-                className="absolute right-0 z-10 flex h-8 w-6 items-center justify-center rounded-r-lg bg-gradient-to-l from-chesscom-900 via-chesscom-900/90 to-transparent text-chesscom-300 hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            )}
-
+            {/* Keep the dropdown outside the scroller so it is not clipped. */}
             {user?.role === 'admin' && (
-              <div className="relative shrink-0">
-                <button
-                  onClick={() => onSetAdminOpen((o) => !o)}
-                  className="flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-medium text-chesscom-300 hover:bg-chesscom-800 hover:text-white 2xl:px-3"
-                  aria-expanded={adminOpen}
-                  aria-haspopup="menu"
-                >
-                  <Server className="h-4 w-4 shrink-0" />
-                  <span>{t('common.admin')}</span>
-                  <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-150', adminOpen && 'rotate-180')} />
-                </button>
-                {adminOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => onSetAdminOpen(false)} />
-                    <div role="menu" className="absolute right-0 top-full z-50 mt-1 min-w-[10rem] rounded-lg border border-chesscom-700 bg-chesscom-900 p-1 shadow-xl">
+              <>
+                <span className="mx-2 h-5 w-px shrink-0 bg-chesscom-700" />
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAdminOpen((open) => !open)}
+                    title={t('common.admin', { defaultValue: 'Admin' })}
+                    aria-expanded={adminOpen}
+                    aria-haspopup="menu"
+                    className={cn(
+                      'relative flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      adminOpen
+                        ? 'bg-chesscom-800 text-white'
+                        : 'text-chesscom-300 hover:bg-chesscom-800 hover:text-white',
+                    )}
+                  >
+                    <Users className="h-4 w-4 shrink-0" />
+                    <span>{t('common.admin', { defaultValue: 'Admin' })}</span>
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                  {adminOpen && (
+                    <div
+                      role="menu"
+                      className="absolute left-0 top-full mt-1 min-w-44 rounded-lg border border-chesscom-700 bg-chesscom-900 p-1 shadow-lg"
+                    >
                       <NavLink
                         to="/admin/users"
                         role="menuitem"
-                        onClick={() => onSetAdminOpen(false)}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
-                            isActive && 'bg-chesscom-800 text-white',
-                          )
-                        }
+                        onClick={() => setAdminOpen(false)}
+                        className={({ isActive }) => cn(
+                          'flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                          isActive
+                            ? 'bg-chesscom-800 text-white'
+                            : 'text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
+                        )}
                       >
-                        <Users className="h-3.5 w-3.5" />
-                        {t('admin.users')}
+                        <Users className="h-4 w-4" />
+                        <span>{t('admin.users')}</span>
                       </NavLink>
                       <NavLink
                         to="/admin/system"
                         role="menuitem"
-                        onClick={() => onSetAdminOpen(false)}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
-                            isActive && 'bg-chesscom-800 text-white',
-                          )
-                        }
+                        onClick={() => setAdminOpen(false)}
+                        className={({ isActive }) => cn(
+                          'flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                          isActive
+                            ? 'bg-chesscom-800 text-white'
+                            : 'text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
+                        )}
                       >
-                        <Server className="h-3.5 w-3.5" />
-                        {t('admin.system')}
+                        <Server className="h-4 w-4" />
+                        <span>{t('admin.system')}</span>
                       </NavLink>
                     </div>
-                  </>
-                )}
-              </div>
+                  )}
+                </div>
+              </>
             )}
           </nav>
 
@@ -179,8 +220,8 @@ export function AppLayoutTemplate({
             {onOpenPalette && (
               <button
                 onClick={onOpenPalette}
-                className="hidden shrink-0 items-center gap-2 rounded-lg border border-chesscom-700 bg-chesscom-800/60 px-2.5 py-1.5 text-xs text-chesscom-300 hover:border-chesscom-600 hover:bg-chesscom-800 hover:text-white sm:flex"
-                title={t('palette.search', { defaultValue: 'Search anything (⌘K)' })}
+                className="hidden shrink-0 items-center gap-2 rounded-lg border border-chesscom-700 bg-chesscom-800/70 px-2.5 py-1.5 text-xs text-chesscom-300 hover:border-chesscom-600 hover:text-white min-[1800px]:flex"
+                title={t('palette.open', { defaultValue: 'Command palette (⌘K)' })}
               >
                 <Search className="h-3.5 w-3.5" />
                 <span className="hidden min-[1800px]:inline">{t('palette.search', { defaultValue: 'Search' })}</span>
@@ -206,7 +247,7 @@ export function AppLayoutTemplate({
               {LANGUAGES.map((l) => (
                 <button
                   key={l.code}
-                  onClick={() => i18n.changeLanguage(l.code)}
+                  onClick={() => onLanguageChange(l.code)}
                   className={cn('rounded-md px-2 py-1 transition-colors', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'text-chesscom-300 hover:text-white')}
                 >{l.short}</button>
               ))}
@@ -244,7 +285,7 @@ export function AppLayoutTemplate({
 
             {/* Mobile menu button */}
             <button
-              onClick={() => onSetNavOpen(true)}
+              onClick={() => setNavOpen(true)}
               className="rounded-lg p-2 text-chesscom-200 hover:bg-chesscom-800 md:hidden"
             >
               <Menu className="h-5 w-5" />
@@ -256,11 +297,11 @@ export function AppLayoutTemplate({
       {/* Mobile drawer */}
       {navOpen && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => onSetNavOpen(false)} />
+          <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setNavOpen(false)} />
           <aside className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-chesscom-900 p-4 text-white md:hidden">
             <div className="mb-3 flex items-center justify-between">
               <LogoLockup size={24} />
-              <button onClick={() => onSetNavOpen(false)} className="rounded-lg p-1.5 text-chesscom-300 hover:bg-chesscom-800">
+              <button onClick={() => setNavOpen(false)} className="rounded-lg p-1.5 text-chesscom-300 hover:bg-chesscom-800">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -299,7 +340,13 @@ export function AppLayoutTemplate({
             <div className="mt-auto space-y-2 pt-6">
               <div className="flex gap-1">
                 {LANGUAGES.map((l) => (
-                  <button key={l.code} onClick={() => i18n.changeLanguage(l.code)} className={cn('flex-1 rounded-lg px-2 py-1 text-xs', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'bg-chesscom-800 text-chesscom-200')}>{l.short}</button>
+                  <button
+                    key={l.code}
+                    onClick={() => onLanguageChange(l.code)}
+                    className={cn('flex-1 rounded-lg px-2 py-1 text-xs', uiLang === l.code ? 'bg-gold-500 text-chesscom-900' : 'bg-chesscom-800 text-chesscom-200')}
+                  >
+                    {l.short}
+                  </button>
                 ))}
               </div>
               <button onClick={onLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-chesscom-200 hover:bg-chesscom-800">
@@ -323,7 +370,7 @@ export function AppLayoutTemplate({
         <div className="flex items-center justify-center gap-2">
           {version && (
             <button
-              onClick={onShowChangelog}
+              onClick={() => setShowChangelog(true)}
               className="hover:text-chesscom-700 dark:hover:text-chesscom-200"
               title={t('common.viewChangelog')}
             >
@@ -335,49 +382,7 @@ export function AppLayoutTemplate({
         </div>
       </footer>
 
-      {showChangelog && <ChangelogModal onClose={onCloseChangelog} />}
+      {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
     </div>
-  );
-}
-
-function NavPill({ to, icon: Icon, label }: { to: string; icon: React.ElementType; label: string }) {
-  return (
-    <NavLink
-      to={to}
-      end
-      title={label}
-      className={({ isActive }) =>
-        cn(
-          'relative flex shrink-0 scroll-mx-8 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors 2xl:px-3',
-          isActive
-            ? 'text-white'
-            : 'text-chesscom-300 hover:bg-chesscom-800 hover:text-white',
-          isActive && 'after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-gold-500',
-        )
-      }
-    >
-      <Icon className="h-4 w-4 shrink-0" />
-      <span>{label}</span>
-    </NavLink>
-  );
-}
-
-function MobileNavItem({ to, icon: Icon, label }: { to: string; icon: React.ElementType; label: string }) {
-  return (
-    <NavLink
-      to={to}
-      end
-      className={({ isActive }) =>
-        cn(
-          'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-          isActive
-            ? 'bg-gold-500 text-chesscom-900'
-            : 'text-chesscom-200 hover:bg-chesscom-800 hover:text-white',
-        )
-      }
-    >
-      <Icon className="h-4 w-4" />
-      <span>{label}</span>
-    </NavLink>
   );
 }

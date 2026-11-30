@@ -125,6 +125,7 @@ export interface PlayLayoutTemplateProps {
   onCommitMove: (uci: string) => void;
   onOfferRematch: () => void;
   onAcceptRematch: () => void;
+  onDeclineRematch: () => void;
   onPlayAgain: () => void;
   onReview: (gameId: number) => void;
 }
@@ -204,6 +205,7 @@ export function PlayLayoutTemplate({
   onCommitMove,
   onOfferRematch,
   onAcceptRematch,
+  onDeclineRematch,
   onPlayAgain,
   onReview,
 }: PlayLayoutTemplateProps) {
@@ -260,7 +262,7 @@ export function PlayLayoutTemplate({
                 {t('challenge.accept')}
               </button>
               <button
-                onClick={drawOffer === 'them' ? onDeclineDraw : takeback === 'them' ? onDeclineTakeback : () => {}}
+                onClick={drawOffer === 'them' ? onDeclineDraw : takeback === 'them' ? onDeclineTakeback : onDeclineRematch}
                 className="btn-secondary h-9 px-3 text-sm"
               >
                 <X className="h-4 w-4" />
@@ -401,6 +403,7 @@ export function PlayLayoutTemplate({
                       onClick={onOfferDraw}
                       disabled={drawOffer !== null}
                       className="btn-secondary h-11 px-3 text-sm sm:px-4"
+                      title={t('play.offerDraw')}
                     >
                       <Handshake className="h-4 w-4" />
                       {t('play.offerDraw')}
@@ -409,6 +412,7 @@ export function PlayLayoutTemplate({
                       onClick={onRequestTakeback}
                       disabled={takeback !== null || moves.length === 0}
                       className="btn-secondary h-11 px-3 text-sm sm:px-4"
+                      title={t('play.takeback')}
                     >
                       <Undo2 className="h-4 w-4" />
                       {t('play.takeback')}

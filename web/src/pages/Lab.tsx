@@ -141,34 +141,42 @@ export default function Lab() {
     return [{ orig: best.uci.slice(0, 2), dest: best.uci.slice(2, 4), brush: 'paleBlue' as const }];
   }, [result]);
 
+  const topLineCpWhite = (() => {
+    const top = analyze.data?.lines?.[0];
+    if (!top || analyze.data?.fen !== fen) return 0;
+    const cp = top.mate != null ? (top.mate > 0 ? 10000 : -10000) : (top.cp ?? 0);
+    return turn === 'white' ? cp : -cp;
+  })();
+
   return (
     <LabLayoutTemplate
-      userTheme={user?.profile.board_theme}
+      boardTheme={user?.profile.board_theme}
       fen={fen}
-      fenInput={fenInput}
-      fenError={fenError}
-      setFenInput={setFenInput}
-      onSetFromFen={setFromFen}
-      turn={turn}
       orientation={orientation}
+      turn={turn}
       tick={tick}
+      onMove={onMove}
       arrows={arrows}
+      fenInput={fenInput}
+      setFenInput={setFenInput}
+      setFromFen={setFromFen}
+      fenError={fenError}
+      resetBoard={resetBoard}
+      flip={flip}
       playFrom={playFrom}
+      analyzeIsPending={analyze.isPending}
+      analyzeIsError={analyze.isError}
+      onAnalyze={() => analyze.mutate()}
       depth={depth}
       setDepth={setDepth}
       lines={lines}
       setLines={setLines}
-      analyzePending={analyze.isPending}
-      analyzeError={analyze.isError}
       result={result ?? null}
+      playLineMove={playLineMove}
+      topLineCpWhite={topLineCpWhite}
       history={history}
       historyIndex={historyIndex}
-      onMove={onMove}
-      onResetBoard={resetBoard}
-      onFlip={flip}
-      onAnalyze={() => analyze.mutate()}
-      onPlayLineMove={playLineMove}
-      onGotoPly={gotoPly}
+      gotoPly={gotoPly}
     />
   );
 }

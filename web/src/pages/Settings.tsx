@@ -2,11 +2,34 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { useAuth, type Profile, type SoundSet, type MoveSoundSet } from '../state/auth';
-import { getVoices, onVoicesReady, speak } from '../lib/tts';
+import { getVoices, onVoicesReady } from '../lib/tts';
 import { moveSoundsReady, playSound, setMoveSoundSet, setSoundSet } from '../lib/sounds';
-import { SettingsLayoutTemplate, AVATARS, type AvatarKey } from '../templates/SettingsLayoutTemplate';
+import { SettingsLayoutTemplate } from '../templates/SettingsLayoutTemplate';
 
-export { AVATARS, type AvatarKey };
+export const AVATARS = [
+  { emoji: '♟', key: 'pawn' },
+  { emoji: '♞', key: 'knight' },
+  { emoji: '♝', key: 'bishop' },
+  { emoji: '♜', key: 'rook' },
+  { emoji: '♛', key: 'queen' },
+  { emoji: '♚', key: 'king' },
+  { emoji: '🦊', key: 'fox' },
+  { emoji: '🐯', key: 'tiger' },
+  { emoji: '🦁', key: 'lion' },
+  { emoji: '🐻', key: 'bear' },
+  { emoji: '🐼', key: 'panda' },
+  { emoji: '🐰', key: 'rabbit' },
+  { emoji: '🐶', key: 'dog' },
+  { emoji: '🐱', key: 'cat' },
+  { emoji: '🐹', key: 'hamster' },
+  { emoji: '🐢', key: 'turtle' },
+  { emoji: '🐧', key: 'penguin' },
+  { emoji: '🐳', key: 'whale' },
+  { emoji: '⭐', key: 'star' },
+  { emoji: '🌟', key: 'glowingStar' },
+] as const;
+
+export type AvatarKey = (typeof AVATARS)[number]['key'];
 
 export default function Settings() {
   const { i18n } = useTranslation();
@@ -58,6 +81,8 @@ export default function Settings() {
 
   const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(form.language));
 
+  // Play check then game-end in the given set, then fall back to the saved
+  // set so an unsaved preview doesn't leak into the next game.
   function previewSoundSet(s: SoundSet) {
     setSoundSet(s);
     playSound('check');
@@ -65,6 +90,8 @@ export default function Settings() {
     window.setTimeout(() => setSoundSet(user?.profile.sound_set ?? 'classic'), 2500);
   }
 
+  // Same idea for moves: a move, a capture and a castle in the given set.
+  // Waits for the recordings first so 'board' isn't previewed as the synth.
   async function previewMoveSoundSet(s: MoveSoundSet) {
     setMoveSoundSet(s);
     await moveSoundsReady();
@@ -74,26 +101,20 @@ export default function Settings() {
     window.setTimeout(() => setMoveSoundSet(user?.profile.move_sound_set ?? 'classic'), 2000);
   }
 
-  function previewTts() {
-    if (!form) return;
-    const text = i18n.getFixedT(form.language)('settings.ttsPreviewText');
-    speak(text, { voice: form.tts_voice, rate: form.tts_rate, pitch: form.tts_pitch, lang: form.language });
-  }
-
   return (
     <SettingsLayoutTemplate
-      userRole={user?.role}
       form={form}
+      set={set}
+      userRole={user?.role}
+      avatars={AVATARS}
       langVoices={langVoices}
       saved={saved}
       dirty={dirty}
+      save={save}
       hoveredAvatarKey={hoveredAvatarKey}
-      onSet={set}
-      onSave={save}
-      onHoverAvatar={setHoveredAvatarKey}
-      onPreviewSoundSet={previewSoundSet}
-      onPreviewMoveSoundSet={previewMoveSoundSet}
-      onPreviewTts={previewTts}
+      setHoveredAvatarKey={(k) => setHoveredAvatarKey(k as AvatarKey | null)}
+      previewSoundSet={previewSoundSet}
+      previewMoveSoundSet={previewMoveSoundSet}
     />
   );
 }

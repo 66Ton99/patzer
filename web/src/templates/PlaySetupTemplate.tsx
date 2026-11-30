@@ -1,16 +1,13 @@
 import type React from 'react';
-import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, Users as UsersIcon, Swords, Loader2, X, Check } from 'lucide-react';
 import ChessBoard from '../components/ChessBoard';
 import Spinner from '../components/Spinner';
-import { useLobby } from '../state/lobby';
-import { useAuth } from '../state/auth';
-import { api } from '../api';
 import type { Difficulty } from '../types';
+import type { Challenge, LobbyUser } from '../state/lobby';
+import { DIFFICULTIES, TIME_CONTROLS } from '../pages/Play';
 
-export const DIFFICULTIES: Difficulty[] = ['kid', 'beginner', 'easy', 'medium', 'hard', 'master', 'stockfish'];
-export const TIME_CONTROLS = ['untimed', 'bullet', 'blitz', 'rapid', 'classical'] as const;
+export { DIFFICULTIES, TIME_CONTROLS };
 
 export interface ResumableBot {
   difficulty: Difficulty;
@@ -53,7 +50,20 @@ export interface PlaySetupTemplateProps {
   onDiscardBot: () => void;
   onResumePvp: (gameId: number) => void;
   onNormalGame: () => void;
-  onFriendChallengeAccepted: (gameId: number) => void;
+  incomingChallenges: Challenge[];
+  outgoingChallenges: Challenge[];
+  friendUsers: LobbyUser[];
+  friendColor: 'white' | 'black' | 'random';
+  setFriendColor: (c: 'white' | 'black' | 'random') => void;
+  friendTc: typeof TIME_CONTROLS[number];
+  setFriendTc: (tc: typeof TIME_CONTROLS[number]) => void;
+  friendTarget: number | null;
+  setFriendTarget: (id: number | null) => void;
+  challengeBusy: boolean;
+  onSendChallenge: () => void;
+  onCancelChallenge: (id: number) => void;
+  onAcceptChallenge: (id: number) => void;
+  onDeclineChallenge: (id: number) => void;
 }
 
 export function PlaySetupTemplate({
@@ -75,7 +85,20 @@ export function PlaySetupTemplate({
   onDiscardBot,
   onResumePvp,
   onNormalGame,
-  onFriendChallengeAccepted,
+  incomingChallenges,
+  outgoingChallenges,
+  friendUsers,
+  friendColor,
+  setFriendColor,
+  friendTc,
+  setFriendTc,
+  friendTarget,
+  setFriendTarget,
+  challengeBusy,
+  onSendChallenge,
+  onCancelChallenge,
+  onAcceptChallenge,
+  onDeclineChallenge,
 }: PlaySetupTemplateProps) {
   const { t } = useTranslation();
 
@@ -232,7 +255,24 @@ export function PlaySetupTemplate({
         </div>
       )}
 
-      {setupTab === 'friend' && <FriendTab onChallengeAccepted={onFriendChallengeAccepted} />}
+      {setupTab === 'friend' && (
+        <FriendTab
+          incoming={incomingChallenges}
+          outgoing={outgoingChallenges}
+          users={friendUsers}
+          color={friendColor}
+          setColor={setFriendColor}
+          tc={friendTc}
+          setTc={setFriendTc}
+          target={friendTarget}
+          setTarget={setFriendTarget}
+          busy={challengeBusy}
+          onSendChallenge={onSendChallenge}
+          onCancel={onCancelChallenge}
+          onAccept={onAcceptChallenge}
+          onDecline={onDeclineChallenge}
+        />
+      )}
     </div>
   );
 }
@@ -271,123 +311,89 @@ function TabButton({
   );
 }
 
-function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: number) => void }) {
+interface FriendTabProps {
+  incoming: Challenge[];
+  outgoing: Challenge[];
+  users: LobbyUser[];
+  color: 'white' | 'black' | 'random';
+  setColor: (c: 'white' | 'black' | 'random') => void;
+  tc: typeof TIME_CONTROLS[number];
+  setTc: (tc: typeof TIME_CONTROLS[number]) => void;
+  target: number | null;
+  setTarget: (id: number | null) => void;
+  busy: boolean;
+  onSendChallenge: () => void;
+  onCancel: (id: number) => void;
+  onAccept: (id: number) => void;
+  onDecline: (id: number) => void;
+}
+
+function FriendTab({
+  incoming,
+  outgoing,
+  users,
+  color,
+  setColor,
+  tc,
+  setTc,
+  target,
+  setTarget,
+  busy,
+  onSendChallenge,
+  onCancel,
+  onAccept,
+  onDecline,
+}: FriendTabProps) {
   const { t } = useTranslation();
-  const lobby = useLobby();
-  const { user } = useAuth();
-  const [color, setColor] = useState<'white' | 'black' | 'random'>('random');
-  const [tc, setTc] = useState<typeof TIME_CONTROLS[number]>('rapid');
-  const [target, setTarget] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  // Sort: online first, then by name
-  const users = useMemo(() => {
-    const onlineSet = lobby.online;
-    return [...lobby.users].sort((a, b) => {
-      const ao = onlineSet.has(a.id) ? 1 : 0;
-      const bo = onlineSet.has(b.id) ? 1 : 0;
-      if (ao !== bo) return bo - ao;
-      return a.display_name.localeCompare(b.display_name);
-    });
-  }, [lobby.users, lobby.online]);
-
-  async function sendChallenge() {
-    if (!target) return;
-    setBusy(true);
-    try {
-      await api.post('/api/challenges', { to_user_id: target, color, time_control: tc });
-      await lobby.refreshChallenges();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function cancel(id: number) {
-    await api.del(`/api/challenges/${id}`);
-    await lobby.refreshChallenges();
-  }
-
-  async function accept(id: number) {
-    const r = await api.post<{ game_id: number }>(`/api/challenges/${id}/accept`);
-    await lobby.refreshChallenges();
-    onChallengeAccepted(r.game_id);
-  }
-
-  async function decline(id: number) {
-    await api.post(`/api/challenges/${id}/decline`);
-    await lobby.refreshChallenges();
-  }
 
   return (
     <div className="space-y-4">
-      {lobby.incoming.length > 0 && (
+      {incoming.length > 0 && (
         <div className="card overflow-hidden">
           <div className="section-header">
-            <div className="section-icon bg-accent-500/15 text-accent-600">
-              <Swords className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="section-title">{t('challenge.incomingList')}</div>
-            </div>
+            <div className="section-icon bg-accent-500/15 text-accent-600"><Swords className="h-4 w-4" /></div>
+            <div><div className="section-title">{t('challenge.incomingList')}</div></div>
           </div>
           <div className="divide-y divide-ink-100 dark:divide-ink-700">
-            {lobby.incoming.map((c) => (
+            {incoming.map((c) => (
               <div key={c.id} className="flex items-center gap-3 p-3 text-sm">
                 <span className="text-2xl">{c.from.avatar_emoji}</span>
                 <div className="flex-1 min-w-0">
                   <div className="truncate font-medium">{c.from.display_name}</div>
-                  <div className="text-xs text-ink-500">
-                    {t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}
-                  </div>
+                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
                 </div>
-                <button onClick={() => decline(c.id)} className="btn-ghost p-2">
-                  <X className="h-4 w-4" />
-                </button>
-                <button onClick={() => accept(c.id)} className="btn-primary text-xs">
-                  <Check className="h-4 w-4" />
-                  {t('challenge.accept')}
-                </button>
+                <button onClick={() => onDecline(c.id)} className="btn-ghost p-2"><X className="h-4 w-4" /></button>
+                <button onClick={() => onAccept(c.id)} className="btn-primary text-xs"><Check className="h-4 w-4" />{t('challenge.accept')}</button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {lobby.outgoing.length > 0 && (
+      {outgoing.length > 0 && (
         <div className="card overflow-hidden">
           <div className="section-header">
-            <div className="section-icon bg-accent-500/15 text-accent-600">
-              <Loader2 className="h-4 w-4 animate-spin" />
-            </div>
-            <div>
-              <div className="section-title">{t('challenge.outgoingList')}</div>
-            </div>
+            <div className="section-icon bg-amber-500/15 text-amber-600"><Loader2 className="h-4 w-4 animate-spin" /></div>
+            <div><div className="section-title">{t('challenge.waiting')}</div></div>
           </div>
           <div className="divide-y divide-ink-100 dark:divide-ink-700">
-            {lobby.outgoing.map((c) => (
+            {outgoing.map((c) => (
               <div key={c.id} className="flex items-center gap-3 p-3 text-sm">
                 <span className="text-2xl">{c.to.avatar_emoji}</span>
                 <div className="flex-1 min-w-0">
                   <div className="truncate font-medium">{c.to.display_name}</div>
-                  <div className="text-xs text-ink-500">
-                    {t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}
-                  </div>
+                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
                 </div>
-                <button onClick={() => cancel(c.id)} className="btn-secondary text-xs">
-                  {t('challenge.cancel')}
-                </button>
+                <button onClick={() => onCancel(c.id)} className="btn-secondary text-xs">{t('common.cancel')}</button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Online users */}
       <div className="card overflow-hidden">
         <div className="section-header">
-          <div className="section-icon bg-accent-500/15 text-accent-600">
-            <UsersIcon className="h-4 w-4" />
-          </div>
+          <div className="section-icon bg-purple-500/15 text-purple-600"><UsersIcon className="h-4 w-4" /></div>
           <div>
             <div className="section-title">{t('challenge.players')}</div>
             <div className="section-desc">{t('challenge.playersDesc')}</div>
@@ -399,28 +405,14 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
               <div className="label mb-1">{t('challenge.opponentColor')}</div>
               <div className="grid grid-cols-3 gap-1">
                 {(['white', 'random', 'black'] as const).map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => setColor(c)}
-                    className={`btn text-xs ${color === c ? 'btn-primary' : 'btn-secondary'}`}
-                  >
-                    {t(`play.${c}`)}
-                  </button>
+                  <button key={c} onClick={() => setColor(c)} className={`btn text-xs ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
                 ))}
               </div>
             </div>
             <div>
               <div className="label mb-1">{t('play.timeControl')}</div>
-              <select
-                className="input"
-                value={tc}
-                onChange={(e) => setTc(e.target.value as typeof TIME_CONTROLS[number])}
-              >
-                {TIME_CONTROLS.map((tt) => (
-                  <option key={tt} value={tt}>
-                    {t(`play.tc.${tt}`)}
-                  </option>
-                ))}
+              <select className="input" value={tc} onChange={(e) => setTc(e.target.value as typeof TIME_CONTROLS[number])}>
+                {TIME_CONTROLS.map((tt) => <option key={tt} value={tt}>{t(`play.tc.${tt}`)}</option>)}
               </select>
             </div>
           </div>
@@ -431,36 +423,25 @@ function FriendTab({ onChallengeAccepted }: { onChallengeAccepted: (gameId: numb
           ) : (
             <div className="max-h-72 space-y-1 overflow-auto">
               {users.map((u) => (
-                <button
-                  key={u.id}
-                  onClick={() => setTarget(u.id)}
-                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors ${
-                    target === u.id
-                      ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900'
-                      : 'hover:bg-chesscom-100 dark:hover:bg-chesscom-800'
-                  }`}
-                >
+                <button key={u.id} onClick={() => setTarget(u.id)}
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors
+                    ${target === u.id ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900' : 'hover:bg-chesscom-100 dark:hover:bg-chesscom-800'}`}>
                   <span className="text-xl">{u.avatar_emoji}</span>
                   <div className="flex-1">
                     <div className="text-sm font-medium">{u.display_name}</div>
                     <div className="text-xs opacity-70">@{u.username}</div>
                   </div>
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${u.online ? 'bg-green-500' : 'bg-chesscom-400/60'}`}
-                    title={u.online ? 'online' : 'offline'}
-                  />
+                  <span className={`h-2.5 w-2.5 rounded-full ${u.online ? 'bg-green-500' : 'bg-chesscom-400/60'}`} title={u.online ? 'online' : 'offline'} />
                 </button>
               ))}
             </div>
           )}
-          <button onClick={sendChallenge} disabled={!target || busy} className="btn-primary w-full">
+          <button onClick={onSendChallenge} disabled={!target || busy} className="btn-primary w-full">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
             {t('challenge.send')}
           </button>
         </div>
       </div>
-
-      {void user}
     </div>
   );
 }

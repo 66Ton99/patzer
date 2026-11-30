@@ -23,7 +23,8 @@ import {
   Search,
   Loader2,
 } from 'lucide-react';
-import type { AnalysisResult, AnalyzedMove, EngineLine } from '../types';
+import type { AnalysisResult, AnalyzedMove } from '../types';
+import type { EngineLine } from '../pages/GameAnalyzer';
 import ChessBoard from '../components/ChessBoard';
 import ClassificationBadge from '../components/ClassificationBadge';
 import CapturedPieces from '../components/CapturedPieces';
@@ -103,7 +104,7 @@ export interface ReviewLayoutTemplateProps {
   pickedSet: Set<number> | null;
   tab: 'moves' | 'report' | 'moments';
   setTab: (t: 'moves' | 'report' | 'moments') => void;
-  tabsRef: React.RefObject<HTMLDivElement | null>;
+  tabsRef: React.Ref<HTMLDivElement>;
   linesEnabled: boolean;
   setLinesEnabled: React.Dispatch<React.SetStateAction<boolean>>;
   lines: EngineLine[];
@@ -395,7 +396,7 @@ export function ReviewLayoutTemplate({
               {/* Tabbed workspace — Moves / AI report / Key moments / Engine / Coach.
                   This is the ONLY tabbed surface on the page: engine lines moved in
                   here (previously a peer card) so there is one mental model, not three. */}
-              <div ref={tabsRef as React.Ref<HTMLDivElement>} className="card overflow-hidden scroll-mt-2">
+              <div ref={tabsRef} className="card overflow-hidden scroll-mt-2">
                 <div className="flex items-center gap-0.5 border-b border-chesscom-100 bg-chesscom-50/40 px-1 dark:border-chesscom-700 dark:bg-chesscom-900/40 sm:gap-1 sm:px-2">
                   <TabBtn
                     active={tab === 'moves'}
