@@ -9,6 +9,7 @@ import {
   type Move,
   type Position,
   type Premove,
+  type GameResult,
 } from '../templates/PlayLayoutTemplate';
 import {
   PlaySetupTemplate,
@@ -133,8 +134,6 @@ interface ResumablePvp {
   updated_at: string;
 }
 interface LiveGames { bot: ResumableBot | null; pvp: ResumablePvp[] }
-
-interface GameResult { result: string; reason: string; gameId?: number }
 
 interface BlunderPreview { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number }
 

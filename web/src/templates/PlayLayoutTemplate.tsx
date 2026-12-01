@@ -50,6 +50,12 @@ export interface Premove {
   san: string;
 }
 
+export interface GameResult {
+  result: string;
+  reason: string;
+  gameId?: number;
+}
+
 export interface PlayBoardState {
   displayedFen: string;
   fen: string;
@@ -111,7 +117,7 @@ export interface PlayNavigationState {
 export interface PlayCoachState {
   showAlwaysCoach: boolean;
   coachConfigured: boolean;
-  coachReq: any;
+  coachReq: React.ComponentProps<typeof CoachPanel>['request'];
   blunder: { uci: string; classification: Classification; cp_loss: number; best_uci: string | null; best_san: string | null; eval_after_cp: number } | null;
   onRequestHint: () => void;
   hintLoading: boolean;
@@ -146,7 +152,7 @@ export interface PlayLayoutTemplateProps {
   previewing: boolean;
   moves: Move[];
   premoves: Premove[];
-  result: any;
+  result: GameResult | null;
   gameOverDismissed: boolean;
   setGameOverDismissed: (d: boolean) => void;
   board: PlayBoardState;
@@ -883,7 +889,7 @@ export function PlayLayoutTemplate({
                         </button>
                       )}
                       {result.gameId ? (
-                        <button onClick={() => onReview(result.gameId)} className="btn-secondary flex-1">
+                        <button onClick={() => { if (result.gameId) onReview(result.gameId); }} className="btn-secondary flex-1">
                           <Sparkles className="h-4 w-4" />
                           {t('play.review')}
                         </button>
