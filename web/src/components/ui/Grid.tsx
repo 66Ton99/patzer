@@ -13,11 +13,13 @@ export type GridCols =
   | '1-md-2'
   | '1-lg-2'
   | '1-lg-3'
+  | '1-sm-2-lg-3'
   | '2-lg-4'
   | '2-sm-3-lg-4'
   | 'tree'
   | 'taxonomy'
   | 'quality'
+  | 'learn-hero'
   | 'item-auto'
   | 'runtime';
 
@@ -35,11 +37,13 @@ const COLS_CLASSES: Record<GridCols, string> = {
   '1-md-2': 'md:grid-cols-2',
   '1-lg-2': 'lg:grid-cols-[1.1fr_1fr]',
   '1-lg-3': 'lg:grid-cols-3',
+  '1-sm-2-lg-3': 'sm:grid-cols-2 lg:grid-cols-3',
   '2-lg-4': 'sm:grid-cols-2 lg:grid-cols-4',
   '2-sm-3-lg-4': 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
   tree: 'lg:grid-cols-[1.4fr_1fr]',
   taxonomy: 'grid-cols-[1fr_auto] items-center',
   quality: 'md:grid-cols-[1.2fr_1fr]',
+  'learn-hero': 'md:grid-cols-[1fr_minmax(260px,340px)] md:items-center',
   'item-auto': 'md:grid-cols-[1fr_auto] md:items-end',
   runtime: 'grid-cols-[7rem_1fr] gap-y-1',
 };

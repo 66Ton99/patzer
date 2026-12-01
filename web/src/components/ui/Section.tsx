@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { clsx } from 'clsx';
-import { Icon } from './Icon';
+import { Icon, type IconTone } from './Icon';
 
 export type SectionIconTone = 'accent' | 'amber' | 'emerald' | 'sky' | 'board' | 'gold';
 
@@ -15,7 +15,8 @@ const ICON_BOX_CLASSES: Record<SectionIconTone, string> = {
 
 export interface SectionProps {
   id?: string;
-  variant?: 'card' | 'card-header-sm' | 'card-kicker' | 'plain' | 'plain-tight' | 'bare';
+  sectionRef?: Ref<HTMLElement>;
+  variant?: 'card' | 'card-header-sm' | 'card-kicker' | 'card-insights' | 'plain' | 'plain-tight' | 'bare';
   headerVariant?: 'default' | 'admin';
   title?: ReactNode;
   titleTone?: 'muted' | 'board' | 'subtle';
@@ -23,8 +24,10 @@ export interface SectionProps {
   description?: ReactNode;
   icon?: string;
   iconTone?: SectionIconTone;
-  kickerIconTone?: 'board' | 'gold';
+  kickerIconTone?: IconTone;
   badge?: ReactNode;
+  headerRight?: ReactNode;
+  headerRightInline?: ReactNode;
   gap?: 0 | 3 | 4;
   padding?: 'none' | 'md' | 'lg';
   scrollBody?: '70vh';
@@ -59,6 +62,7 @@ export function SectionHeaderInline({
 
 export function Section({
   id,
+  sectionRef,
   variant = 'card',
   headerVariant = 'default',
   title,
@@ -69,15 +73,39 @@ export function Section({
   iconTone = 'accent',
   kickerIconTone = 'board',
   badge,
+  headerRight,
+  headerRightInline,
   gap = 4,
   padding = 'lg',
   scrollBody,
   topMargin = 'none',
   children,
 }: SectionProps) {
+  if (variant === 'card-insights') {
+    return (
+      <section ref={sectionRef} id={id} className="card p-4">
+        {headerRight !== undefined ? (
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {icon && <Icon name={icon} size="md" tone={kickerIconTone} />}
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">{title}</h2>
+            </div>
+            {headerRight}
+          </div>
+        ) : (
+          <div className="mb-3 flex items-center gap-2">
+            {icon && <Icon name={icon} size="md" tone={kickerIconTone} />}
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">{title}</h2>
+            {headerRightInline}
+          </div>
+        )}
+        {children}
+      </section>
+    );
+  }
   if (variant === 'card-kicker') {
     return (
-      <section id={id} className="card overflow-hidden">
+      <section ref={sectionRef} id={id} className="card overflow-hidden">
         {title && (
           <div className="flex items-center gap-2 border-b border-chesscom-200 px-4 py-3 dark:border-chesscom-700">
             {icon && <Icon name={icon} size="md" tone={kickerIconTone} />}
@@ -94,7 +122,7 @@ export function Section({
   }
   if (variant === 'bare') {
     return (
-      <section id={id} className={topMargin === 'lg' ? 'mt-10' : undefined}>
+      <section ref={sectionRef} id={id} className={topMargin === 'lg' ? 'mt-10' : undefined}>
         {children}
       </section>
     );

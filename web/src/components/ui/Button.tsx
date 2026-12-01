@@ -16,6 +16,7 @@ export type ButtonVariant =
   | 'cta-xs'
   | 'cta-full'
   | 'hero-cta'
+  | 'learn-cta'
   | 'hero-ghost'
   | 'outline-cancel'
   | 'back'
@@ -48,6 +49,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'flex w-full items-center justify-center gap-2 rounded-lg bg-green-500 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-green-600 hover:shadow-lift disabled:opacity-60',
   'hero-cta':
     'group inline-flex items-center gap-2 rounded-md bg-green-500 px-5 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-green-600 hover:shadow-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-chesscom-900',
+  'learn-cta':
+    'group inline-flex items-center gap-2 rounded-md bg-green-500 px-5 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-green-600 hover:shadow-lift',
   'hero-ghost':
     'inline-flex items-center gap-2 rounded-md bg-white/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur transition-colors hover:bg-white/15 hover:text-white',
   'outline-cancel':

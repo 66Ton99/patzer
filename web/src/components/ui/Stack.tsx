@@ -61,7 +61,7 @@ const JUSTIFY_CLASSES: Record<StackJustify, string> = {
 
 export interface StackProps {
   as?: StackElement;
-  direction?: 'col' | 'row' | 'inline-row' | 'col-sm-row' | 'col-lg-row';
+  direction?: 'col' | 'row' | 'inline-row' | 'col-sm-row' | 'col-lg-row' | 'row-md-col-end';
   mode?: 'flex' | 'space' | 'block';
   gap?: StackGap;
   gapX?: 2 | 3 | 5 | 6;
@@ -69,6 +69,8 @@ export interface StackProps {
   align?: StackAlign;
   justify?: StackJustify;
   wrap?: boolean;
+  truncate?: boolean;
+  tabular?: boolean;
   flex1?: boolean;
   minW0?: boolean;
   shrink?: boolean;
@@ -105,6 +107,8 @@ export function Stack({
   align,
   justify,
   wrap = false,
+  truncate = false,
+  tabular = false,
   flex1 = false,
   minW0 = false,
   shrink = false,
@@ -151,7 +155,9 @@ export function Stack({
     textAlign === 'left' && 'text-left',
     textAlign === 'center' && 'text-center',
     textAlign === 'right' && 'text-right',
+    truncate && 'truncate',
     mono && 'font-mono',
+    tabular && 'tabular-nums',
     dimmed && 'opacity-70',
     pad === 'row' && 'px-4 py-3',
     textSize === '11' && 'text-[11px]',
@@ -183,6 +189,7 @@ export function Stack({
           direction === 'col' && 'flex-col',
           direction === 'col-sm-row' && 'flex-col sm:flex-row sm:items-end sm:justify-between',
           direction === 'col-lg-row' && 'flex-col lg:flex-row',
+          direction === 'row-md-col-end' && 'flex-wrap md:flex-col md:items-end',
           wrap && 'flex-wrap',
           minW0 && 'min-w-0',
           flex1 && 'flex-1',

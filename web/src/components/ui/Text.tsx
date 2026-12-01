@@ -13,7 +13,9 @@ export type TextTone =
   | 'subtle'
   | 'faint'
   | 'faint-dark'
+  | 'chesscom-800'
   | 'chesscom-600'
+  | 'chesscom-600-300'
   | 'ink-600'
   | 'ink-500'
   | 'ink-400'
@@ -68,7 +70,9 @@ const TONE_CLASSES: Record<TextTone, string> = {
   subtle: 'text-chesscom-400',
   faint: 'text-chesscom-300',
   'faint-dark': 'text-chesscom-300 dark:text-chesscom-600',
+  'chesscom-800': 'text-chesscom-800 dark:text-chesscom-100',
   'chesscom-600': 'text-chesscom-600 dark:text-chesscom-200',
+  'chesscom-600-300': 'text-chesscom-600 dark:text-chesscom-300',
   'ink-600': 'text-ink-600 dark:text-ink-300',
   'ink-500': 'text-ink-500',
   'ink-400': 'text-ink-400',
@@ -106,17 +110,17 @@ export interface TextProps {
   uppercase?: boolean;
   capitalize?: boolean;
   italic?: boolean;
-  tracking?: 'tight' | 'wide' | 'wider';
+  tracking?: 'tight' | 'wide' | 'wider' | '0.14em' | '0.16em' | '0.18em';
   leading?: 'tight' | 'relaxed';
   truncate?: boolean;
   clamp?: 1 | 2;
   align?: 'left' | 'center' | 'right';
   maxWidth?: 'md' | 'xl';
   topMargin?: '0.5' | '1' | '2' | '4';
-  bottomMargin?: '1' | '3';
-  leftMargin?: '1';
+  bottomMargin?: '1' | '1.5' | '3';
+  leftMargin?: '1' | 'auto';
   xMargin?: '1' | '1.5';
-  pad?: 'empty-row';
+  pad?: 'empty-row' | 'py-4' | 'py-6' | 'soft-note';
   block?: boolean;
   flex1?: boolean;
   inlineRow?: boolean;
@@ -166,13 +170,18 @@ export function Text({
     inlineRow && 'inline-flex items-center gap-1',
     flex1 && 'flex-1',
     pad === 'empty-row' && 'px-4 py-6',
+    pad === 'py-4' && 'py-4',
+    pad === 'py-6' && 'py-6',
+    pad === 'soft-note' && 'rounded-md bg-chesscom-50/70 p-3 dark:bg-chesscom-900/40',
     topMargin === '0.5' && 'mt-0.5',
     topMargin === '1' && 'mt-1',
     topMargin === '2' && 'mt-2',
     topMargin === '4' && 'mt-4',
     bottomMargin === '1' && 'mb-1',
+    bottomMargin === '1.5' && 'mb-1.5',
     bottomMargin === '3' && 'mb-3',
     leftMargin === '1' && 'ml-1',
+    leftMargin === 'auto' && 'ml-auto',
     xMargin === '1' && 'mx-1',
     xMargin === '1.5' && 'mx-1.5',
     variant === 'pageSub' && 'page-sub',
@@ -196,6 +205,9 @@ export function Text({
     tracking === 'tight' && 'tracking-tight',
     tracking === 'wide' && 'tracking-wide',
     tracking === 'wider' && 'tracking-wider',
+    tracking === '0.14em' && 'tracking-[0.14em]',
+    tracking === '0.16em' && 'tracking-[0.16em]',
+    tracking === '0.18em' && 'tracking-[0.18em]',
     leading === 'tight' && 'leading-tight',
     leading === 'relaxed' && 'leading-relaxed',
     tabular && 'tabular-nums',

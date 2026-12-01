@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { motion } from 'framer-motion';
 
 export type ProgressTone = 'board' | 'board-dim' | 'gold' | 'muted' | 'mistake';
 
@@ -18,6 +19,7 @@ export interface ProgressBarProps {
   flex1?: boolean;
   topMargin?: '0.5' | '3';
   animated?: boolean;
+  motionFill?: 'plan' | 'learn';
   roundedFill?: boolean;
   customColor?: string;
   className?: never;
@@ -31,6 +33,7 @@ export function ProgressBar({
   flex1 = false,
   topMargin,
   animated = false,
+  motionFill,
   roundedFill = false,
   customColor,
 }: ProgressBarProps) {
@@ -55,14 +58,27 @@ export function ProgressBar({
   );
   return (
     <div className={trackCls}>
-      <div
-        className={fillCls}
-        style={
-          customColor
-            ? { width: `${pct}%`, backgroundColor: customColor }
-            : { width: `${pct}%` }
-        }
-      />
+      {motionFill ? (
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={
+            motionFill === 'plan'
+              ? { delay: 0.4, duration: 0.6, ease: 'easeOut' }
+              : { delay: 0.3, duration: 0.7, ease: 'easeOut' }
+          }
+          className={fillCls}
+        />
+      ) : (
+        <div
+          className={fillCls}
+          style={
+            customColor
+              ? { width: `${pct}%`, backgroundColor: customColor }
+              : { width: `${pct}%` }
+          }
+        />
+      )}
     </div>
   );
 }

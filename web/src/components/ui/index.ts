@@ -12,6 +12,30 @@ export {
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
 export { Card, type CardProps, type CardVariant, type CardPadding, type CardTone } from './Card';
 export {
+  AccuracyTrendChart,
+  AchievementCard,
+  ActivityHeatmapChart,
+  BrilliantMoveRow,
+  PhaseStatBox,
+  QualityBarRow,
+  RatingTrajectoryChart,
+  TrajectoryLegendDot,
+  WdlBar,
+  type AccuracyTrendChartProps,
+  type AccuracyTrendPointItem,
+  type AchievementCardProps,
+  type ActivityHeatmapChartProps,
+  type BrilliantMoveRowProps,
+  type HeatmapCellItem,
+  type MoveQualityKind,
+  type PhaseStatBoxProps,
+  type QualityBarRowProps,
+  type RatingTrajectoryChartProps,
+  type TrajectoryLegendDotProps,
+  type TrajectorySeriesItem,
+  type WdlBarProps,
+} from './Charts';
+export {
   BoardFrame,
   PlayedArrowSwatch,
   TreeItemRow,
@@ -19,6 +43,20 @@ export {
   type BoardThemeName,
   type TreeItemRowProps,
 } from './ChessUi';
+export {
+  LearnAllDoneBadge,
+  LearnCourseHeader,
+  LearnCourseTile,
+  LearnHeroProgressCard,
+  LearnLessonRow,
+  LearnLevelHeader,
+  type LearnAllDoneBadgeProps,
+  type LearnCourseHeaderProps,
+  type LearnCourseTileProps,
+  type LearnHeroProgressCardProps,
+  type LearnLessonRowProps,
+  type LearnLevelHeaderProps,
+} from './LearnUi';
 export {
   DataTable,
   TableCell,

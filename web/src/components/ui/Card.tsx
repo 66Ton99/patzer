@@ -42,6 +42,7 @@ export interface CardProps {
   skeletonRow?: boolean;
   emptyMessage?: boolean;
   emptySubtle?: boolean;
+  emptyMistake?: boolean;
   divide?: boolean;
   relative?: boolean;
   fullWidth?: boolean;
@@ -67,6 +68,7 @@ export function Card({
   skeletonRow = false,
   emptyMessage = false,
   emptySubtle = false,
+  emptyMistake = false,
   divide = false,
   relative = false,
   fullWidth = false,
@@ -105,6 +107,7 @@ export function Card({
     textSize === 'xs' && 'text-xs',
     emptyMessage && 'text-center text-sm text-chesscom-500',
     emptySubtle && 'text-center text-sm text-chesscom-400',
+    emptyMistake && 'text-center text-sm text-move-mistake',
     shadow === 'lift' && 'shadow-lift',
     TONE_CLASSES[tone],
   );

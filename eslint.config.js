@@ -94,7 +94,10 @@ module.exports = [
     files: [
       'web/src/pages/ForgotPassword.tsx',
       'web/src/pages/GameAnalyzer.tsx',
+      'web/src/pages/Home.tsx',
+      'web/src/pages/Insights.tsx',
       'web/src/pages/Lab.tsx',
+      'web/src/pages/Learn.tsx',
       'web/src/pages/Login.tsx',
       'web/src/pages/Openings.tsx',
       'web/src/pages/Plan.tsx',
