@@ -11,8 +11,41 @@ export {
 } from './Badge';
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
 export { Card, type CardProps, type CardVariant, type CardPadding, type CardTone } from './Card';
+export {
+  DataTable,
+  TableCell,
+  TableRow,
+  type DataTableColumn,
+  type DataTableProps,
+  type TableCellProps,
+  type TableRowProps,
+} from './DataTable';
 export { ErrorBanner, type ErrorBannerProps, type BannerTone } from './ErrorBanner';
-export { Field, type FieldProps, type FieldHelpTone, type SelectOption } from './Field';
+export {
+  Field,
+  FieldGroup,
+  type FieldGroupProps,
+  type FieldProps,
+  type FieldHelpTone,
+  type SelectOption,
+} from './Field';
+export {
+  CheckboxField,
+  Form,
+  LoadingBox,
+  RadioCardGroup,
+  StatusLine,
+  StickyBar,
+  ToggleRow,
+  type CheckboxFieldProps,
+  type FormProps,
+  type LoadingBoxProps,
+  type RadioCardGroupProps,
+  type RadioCardOption,
+  type StatusLineProps,
+  type StickyBarProps,
+  type ToggleRowProps,
+} from './FormControls';
 export { Grid, GridCell, type GridProps, type GridCellProps, type GridCols, type GridGap } from './Grid';
 export { Heading, type HeadingProps, type HeadingLevel, type HeadingSize, type HeadingTone } from './Heading';
 export { HeroBanner, HeroStat, type HeroBannerProps, type HeroStatProps } from './HeroBanner';
@@ -30,6 +63,7 @@ export {
   type SegmentedControlProps,
   type SegmentedOption,
 } from './List';
+export { Modal, type ModalProps } from './Modal';
 export { MotionBox, type MotionBoxProps } from './Motion';
 export { Page, type PageProps, type PageWidth, type PageGap } from './Page';
 export { ProgressBar, type ProgressBarProps, type ProgressTone } from './ProgressBar';

@@ -46,10 +46,31 @@ export interface FieldProps {
   help?: ReactNode;
   helpTone?: FieldHelpTone;
   helpIcon?: string;
+  helpRelaxed?: boolean;
   error?: ReactNode;
   errorIcon?: string;
+  footer?: ReactNode;
+  unwrap?: boolean;
   children?: ReactNode;
   className?: never;
+}
+
+export interface FieldGroupProps {
+  id?: string;
+  label: ReactNode;
+  children: ReactNode;
+  className?: never;
+}
+
+export function FieldGroup({ id, label, children }: FieldGroupProps) {
+  return (
+    <div>
+      <label className="label mb-1 block" htmlFor={id}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
 }
 
 export function Field({
@@ -81,8 +102,11 @@ export function Field({
   help,
   helpTone = 'muted',
   helpIcon,
+  helpRelaxed = false,
   error,
   errorIcon,
+  footer,
+  unwrap = false,
   children,
 }: FieldProps) {
   if (variant === 'directory-search') {
@@ -204,12 +228,12 @@ export function Field({
       control
     );
 
-  if (!label && !labelRight && !help && !error) {
+  if (!label && !labelRight && !help && !error && !footer) {
     return wrappedControl;
   }
 
-  return (
-    <div>
+  const body = (
+    <>
       {(label || labelRight) &&
         (labelRight ? (
           <div className="mb-1 flex items-center justify-between">
@@ -227,7 +251,7 @@ export function Field({
         ))}
       {wrappedControl}
       {help && (
-        <p className={clsx('mt-1 text-xs', HELP_TONE_CLASSES[helpTone])}>
+        <p className={clsx('mt-1 text-xs', helpRelaxed && 'leading-relaxed', HELP_TONE_CLASSES[helpTone])}>
           {helpIcon && <Icon name={helpIcon} size="sm" shrink />}
           {help}
         </p>
@@ -238,6 +262,9 @@ export function Field({
           {errorIcon ? <span>{error}</span> : error}
         </p>
       )}
-    </div>
+      {footer}
+    </>
   );
+
+  return unwrap ? body : <div>{body}</div>;
 }

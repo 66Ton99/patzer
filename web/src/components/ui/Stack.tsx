@@ -78,7 +78,9 @@ export interface StackProps {
   textAlign?: 'left' | 'center' | 'right';
   textSize?: '11' | 'xs' | 'sm';
   mono?: boolean;
-  tone?: 'muted' | 'subtle' | 'white-70' | 'white-75' | 'primary-mono-bold';
+  dimmed?: boolean;
+  tone?: 'muted' | 'subtle' | 'ink-500' | 'white-70' | 'white-75' | 'primary-mono-bold';
+  pad?: 'row';
   padY?: '1' | '2' | '4';
   padTop?: '1' | '2' | '3';
   borderBottom?: boolean;
@@ -107,7 +109,9 @@ export function Stack({
   textAlign,
   textSize,
   mono = false,
+  dimmed = false,
   tone,
+  pad,
   padY,
   padTop,
   borderBottom = false,
@@ -129,11 +133,14 @@ export function Stack({
     textAlign === 'center' && 'text-center',
     textAlign === 'right' && 'text-right',
     mono && 'font-mono',
+    dimmed && 'opacity-70',
+    pad === 'row' && 'px-4 py-3',
     textSize === '11' && 'text-[11px]',
     textSize === 'xs' && 'text-xs',
     textSize === 'sm' && 'text-sm',
     tone === 'muted' && 'text-chesscom-500',
     tone === 'subtle' && 'text-chesscom-400',
+    tone === 'ink-500' && 'text-ink-500',
     tone === 'white-70' && 'text-white/70',
     tone === 'white-75' && 'text-white/75',
     tone === 'primary-mono-bold' && 'font-mono text-sm font-bold tabular-nums text-chesscom-900 dark:text-chesscom-100',

@@ -5,6 +5,7 @@ import { Icon, type IconSize } from './Icon';
 export type BadgeTone =
   | 'accent'
   | 'ink'
+  | 'ink-muted'
   | 'sky'
   | 'amber'
   | 'bad'
@@ -25,6 +26,7 @@ export type BadgeTone =
 const TONE_CLASSES: Record<BadgeTone, string> = {
   accent: 'badge bg-accent-100 text-accent-700',
   ink: 'badge bg-ink-100 text-ink-600 dark:bg-ink-700 dark:text-ink-200',
+  'ink-muted': 'badge bg-ink-100 text-ink-500 dark:bg-ink-700 dark:text-ink-300',
   sky: 'badge bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
   amber: 'badge bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   bad: 'badge bg-bad/10 text-bad',

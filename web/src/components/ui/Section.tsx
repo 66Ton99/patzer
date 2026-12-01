@@ -15,7 +15,8 @@ const ICON_BOX_CLASSES: Record<SectionIconTone, string> = {
 
 export interface SectionProps {
   id?: string;
-  variant?: 'card' | 'card-header-sm' | 'plain' | 'plain-tight';
+  variant?: 'card' | 'card-header-sm' | 'plain' | 'plain-tight' | 'bare';
+  headerVariant?: 'default' | 'admin';
   title?: ReactNode;
   titleTone?: 'muted' | 'board' | 'subtle';
   count?: number;
@@ -57,6 +58,7 @@ export function SectionHeaderInline({
 export function Section({
   id,
   variant = 'card',
+  headerVariant = 'default',
   title,
   titleTone = 'muted',
   count,
@@ -69,6 +71,14 @@ export function Section({
   topMargin = 'none',
   children,
 }: SectionProps) {
+  if (variant === 'bare') {
+    return (
+      <section id={id} className={topMargin === 'lg' ? 'mt-10' : undefined}>
+        {children}
+      </section>
+    );
+  }
+
   if (variant === 'plain-tight') {
     return (
       <section id={id}>
@@ -107,20 +117,34 @@ export function Section({
 
   return (
     <section id={id} className={clsx('card overflow-hidden', topMargin === 'lg' && 'mt-10')}>
-      {(title || description || icon || badge) && (
-        <div className="section-header">
-          {icon && (
-            <div className={clsx('section-icon', ICON_BOX_CLASSES[iconTone])}>
-              <Icon name={icon} size="md" />
+      {(title || description || icon || badge) &&
+        (headerVariant === 'admin' ? (
+          <div className="flex items-center gap-3 border-b border-ink-100 bg-ink-50/60 px-5 py-3 dark:border-ink-700 dark:bg-ink-900/40">
+            {icon && (
+              <div className={clsx('flex h-9 w-9 items-center justify-center rounded-lg', ICON_BOX_CLASSES[iconTone])}>
+                <Icon name={icon} size="md" />
+              </div>
+            )}
+            <div className={badge ? 'flex-1' : undefined}>
+              {title && <h2 className="font-semibold">{title}</h2>}
+              {description && <p className="text-xs text-ink-500">{description}</p>}
             </div>
-          )}
-          <div className={clsx(badge ? 'flex-1' : undefined)}>
-            {title && <h2 className="section-title">{title}</h2>}
-            {description && <p className="section-desc">{description}</p>}
+            {badge}
           </div>
-          {badge}
-        </div>
-      )}
+        ) : (
+          <div className="section-header">
+            {icon && (
+              <div className={clsx('section-icon', ICON_BOX_CLASSES[iconTone])}>
+                <Icon name={icon} size="md" />
+              </div>
+            )}
+            <div className={badge ? 'flex-1' : undefined}>
+              {title && <h2 className="section-title">{title}</h2>}
+              {description && <p className="section-desc">{description}</p>}
+            </div>
+            {badge}
+          </div>
+        ))}
       <div
         className={
           padding === 'none'

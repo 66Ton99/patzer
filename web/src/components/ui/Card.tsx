@@ -42,6 +42,7 @@ export interface CardProps {
   relative?: boolean;
   fullWidth?: boolean;
   maxWidth?: 'md';
+  textSize?: 'xs';
   watermarkIcon?: string;
   children?: ReactNode;
   className?: never;
@@ -62,6 +63,7 @@ export function Card({
   relative = false,
   fullWidth = false,
   maxWidth,
+  textSize,
   watermarkIcon,
   children,
 }: CardProps) {
@@ -89,6 +91,7 @@ export function Card({
     space === 3 && 'space-y-3',
     space === 4 && 'space-y-4',
     PADDING_CLASSES[padding],
+    textSize === 'xs' && 'text-xs',
     emptyMessage && 'text-center text-sm text-chesscom-500',
     shadow === 'lift' && 'shadow-lift',
     TONE_CLASSES[tone],

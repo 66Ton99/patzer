@@ -99,6 +99,9 @@ module.exports = [
       'web/src/pages/PlayerProfile.tsx',
       'web/src/pages/Players.tsx',
       'web/src/pages/Settings.tsx',
+      'web/src/pages/admin/Invites.tsx',
+      'web/src/pages/admin/System.tsx',
+      'web/src/pages/admin/Users.tsx',
     ],
     rules: {
       'react/forbid-elements': [

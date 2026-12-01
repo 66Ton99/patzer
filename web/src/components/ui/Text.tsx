@@ -109,9 +109,11 @@ export interface TextProps {
   align?: 'left' | 'center' | 'right';
   maxWidth?: 'md' | 'xl';
   topMargin?: '0.5' | '1' | '4';
-  bottomMargin?: '1';
+  bottomMargin?: '1' | '3';
   leftMargin?: '1';
   xMargin?: '1.5';
+  pad?: 'empty-row';
+  block?: boolean;
   flex1?: boolean;
   inlineRow?: boolean;
   hiddenBelowSm?: boolean;
@@ -143,6 +145,8 @@ export function Text({
   bottomMargin,
   leftMargin,
   xMargin,
+  pad,
+  block = false,
   flex1 = false,
   inlineRow = false,
   hiddenBelowSm = false,
@@ -154,12 +158,15 @@ export function Text({
   const cls = clsx(
     srOnly && 'sr-only',
     hiddenBelowSm && 'hidden sm:inline',
+    block && 'block',
     inlineRow && 'inline-flex items-center gap-1',
     flex1 && 'flex-1',
+    pad === 'empty-row' && 'px-4 py-6',
     topMargin === '0.5' && 'mt-0.5',
     topMargin === '1' && 'mt-1',
     topMargin === '4' && 'mt-4',
     bottomMargin === '1' && 'mb-1',
+    bottomMargin === '3' && 'mb-3',
     leftMargin === '1' && 'ml-1',
     xMargin === '1.5' && 'mx-1.5',
     variant === 'pageSub' && 'page-sub',

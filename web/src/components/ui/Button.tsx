@@ -20,6 +20,7 @@ export type ButtonVariant =
   | 'back-subtle'
   | 'link'
   | 'link-accent'
+  | 'link-accent-xs'
   | 'link-board'
   | 'link-muted'
   | 'link-subtle'
@@ -51,6 +52,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'inline-flex items-center gap-1.5 text-sm text-chesscom-500 hover:text-chesscom-800 dark:hover:text-chesscom-200',
   link: 'font-medium underline',
   'link-accent': 'font-medium text-accent-600 hover:underline',
+  'link-accent-xs': 'text-xs text-accent-600 hover:underline',
   'link-board': 'text-xs font-medium text-board-dark hover:underline',
   'link-muted': 'text-ink-500 hover:underline',
   'link-subtle': 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200',
