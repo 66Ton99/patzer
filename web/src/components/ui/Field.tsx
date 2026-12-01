@@ -210,7 +210,6 @@ export function Field({
         {control}
         {onClear && value && (
           <button
-            type="button"
             onClick={onClear}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-chesscom-400 hover:bg-chesscom-100 dark:hover:bg-chesscom-700"
             aria-label={clearLabel}

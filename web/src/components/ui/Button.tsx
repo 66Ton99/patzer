@@ -10,6 +10,8 @@ export type ButtonVariant =
   | 'danger'
   | 'tab'
   | 'segment'
+  | 'filter-chip'
+  | 'star-toggle'
   | 'bare-row'
   | 'cta-xs'
   | 'cta-full'
@@ -25,6 +27,7 @@ export type ButtonVariant =
   | 'link-board'
   | 'link-muted'
   | 'link-subtle'
+  | 'link-external'
   | 'lang';
 
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
@@ -36,6 +39,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   danger: 'btn-danger',
   tab: 'tab-pill flex items-center gap-1.5',
   segment: 'rounded-md px-2.5 py-1.5 font-medium transition-colors',
+  'filter-chip': 'inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition-colors',
+  'star-toggle': 'rounded-md p-1.5 transition-colors',
   'bare-row': 'flex w-full items-center gap-2 text-left',
   'cta-xs':
     'inline-flex items-center gap-1.5 rounded-md bg-green-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-green-600',
@@ -58,6 +63,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   'link-board': 'text-xs font-medium text-board-dark hover:underline',
   'link-muted': 'text-ink-500 hover:underline',
   'link-subtle': 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200',
+  'link-external': 'underline underline-offset-2 hover:text-chesscom-600 dark:hover:text-chesscom-200',
   lang: 'px-2 py-1',
 };
 
@@ -134,13 +140,22 @@ export function Button({
   children,
 }: ButtonProps) {
   const resolvedIconSize: IconSize =
-    iconSize ?? (size === 'xs' || variant === 'cta-xs' || variant === 'hero-ghost' ? 'sm' : 'md');
+    iconSize ??
+    (size === 'xs' || variant === 'cta-xs' || variant === 'hero-ghost' || variant === 'filter-chip' ? 'sm' : 'md');
   const resolvedRightSize: IconSize = iconRightSize ?? resolvedIconSize;
 
   const cls = clsx(
     btnBase && 'btn',
     VARIANT_CLASSES[variant],
     variant === 'tab' && active && 'is-active',
+    variant === 'filter-chip' &&
+      (active
+        ? 'border-gold-500 bg-gold-500/10 text-gold-700 dark:text-gold-400'
+        : 'border-chesscom-200 bg-white text-chesscom-600 hover:bg-chesscom-50 dark:border-chesscom-700 dark:bg-chesscom-800 dark:text-chesscom-300'),
+    variant === 'star-toggle' &&
+      (active
+        ? 'text-gold-500 hover:bg-gold-500/15'
+        : 'text-chesscom-300 opacity-0 hover:bg-chesscom-100 hover:text-gold-500 group-hover:opacity-100 dark:hover:bg-chesscom-700'),
     variant === 'segment' &&
       (active
         ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900'

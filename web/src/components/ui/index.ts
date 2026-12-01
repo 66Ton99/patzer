@@ -12,6 +12,14 @@ export {
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
 export { Card, type CardProps, type CardVariant, type CardPadding, type CardTone } from './Card';
 export {
+  BoardFrame,
+  PlayedArrowSwatch,
+  TreeItemRow,
+  type BoardFrameProps,
+  type BoardThemeName,
+  type TreeItemRowProps,
+} from './ChessUi';
+export {
   DataTable,
   TableCell,
   TableRow,

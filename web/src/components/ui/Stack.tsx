@@ -64,7 +64,7 @@ export interface StackProps {
   direction?: 'col' | 'row' | 'inline-row' | 'col-sm-row' | 'col-lg-row';
   mode?: 'flex' | 'space' | 'block';
   gap?: StackGap;
-  gapX?: 3 | 5 | 6;
+  gapX?: 2 | 3 | 5 | 6;
   gapY?: 0.5 | 1 | 2;
   align?: StackAlign;
   justify?: StackJustify;
@@ -73,13 +73,18 @@ export interface StackProps {
   minW0?: boolean;
   shrink?: boolean;
   fullWidth?: boolean;
+  maxWidth?: '2xl' | '5xl';
+  asideWidth?: '340';
+  selfStartBelowSm?: boolean;
+  leading?: 'tight';
+  weight?: 'semibold';
   topMargin?: '0.5' | '1' | '2' | '3' | '4' | '5';
   bottomMargin?: '1' | '2' | '3';
   textAlign?: 'left' | 'center' | 'right';
   textSize?: '11' | 'xs' | 'sm';
   mono?: boolean;
   dimmed?: boolean;
-  tone?: 'muted' | 'subtle' | 'ink-500' | 'white-70' | 'white-75' | 'primary-mono-bold';
+  tone?: 'muted' | 'subtle' | 'secondary' | 'ink-500' | 'white-70' | 'white-75' | 'primary-mono-bold';
   pad?: 'row';
   padY?: '1' | '2' | '4';
   padTop?: '1' | '2' | '3';
@@ -104,6 +109,11 @@ export function Stack({
   minW0 = false,
   shrink = false,
   fullWidth = false,
+  maxWidth,
+  asideWidth,
+  selfStartBelowSm = false,
+  leading,
+  weight,
   topMargin,
   bottomMargin,
   textAlign,
@@ -120,6 +130,12 @@ export function Stack({
   children,
 }: StackProps) {
   const marginAndTextCls = clsx(
+    maxWidth === '2xl' && 'mx-auto max-w-2xl',
+    maxWidth === '5xl' && 'mx-auto max-w-5xl',
+    asideWidth === '340' && 'lg:w-[340px]',
+    selfStartBelowSm && 'self-start sm:self-auto',
+    leading === 'tight' && 'leading-tight',
+    weight === 'semibold' && 'font-semibold',
     topMargin === '0.5' && 'mt-0.5',
     topMargin === '1' && 'mt-1',
     topMargin === '2' && 'mt-2',
@@ -143,6 +159,7 @@ export function Stack({
     textSize === 'sm' && 'text-sm',
     tone === 'muted' && 'text-chesscom-500',
     tone === 'subtle' && 'text-chesscom-400',
+    tone === 'secondary' && 'text-chesscom-700 dark:text-chesscom-200',
     tone === 'ink-500' && 'text-ink-500',
     tone === 'white-70' && 'text-white/70',
     tone === 'white-75' && 'text-white/75',
@@ -174,6 +191,7 @@ export function Stack({
           align && ALIGN_CLASSES[align],
           justify && JUSTIFY_CLASSES[justify],
           GAP_CLASSES[gap],
+          gapX === 2 && 'gap-x-2',
           gapX === 3 && 'gap-x-3',
           gapX === 5 && 'gap-x-5',
           gapX === 6 && 'gap-x-6',

@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { Icon } from './Icon';
 
-export type BannerTone = 'bad' | 'amber' | 'amber-sm' | 'amber-wait' | 'board';
+export type BannerTone = 'bad' | 'bad-md' | 'amber' | 'amber-sm' | 'amber-wait' | 'board';
 
 const TONE_CLASSES: Record<BannerTone, string> = {
   bad: 'rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad',
+  'bad-md': 'rounded-md border border-bad/30 bg-bad/10 px-4 py-2 text-sm text-bad',
   amber:
     'flex items-start gap-2 rounded-xl border border-amber-300/50 bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-300',
   'amber-sm':

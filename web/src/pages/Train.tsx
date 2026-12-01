@@ -6,10 +6,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Chess } from 'chess.js';
-import { Target, RotateCcw, ArrowRight, Lightbulb, Check, X, Trophy, BookOpen, Zap, Eye, Loader2, Repeat } from 'lucide-react';
 import BetaBadge from '../components/BetaBadge';
 import TacticsPuzzles from '../components/TacticsPuzzles';
 import ChessBoard from '../components/ChessBoard';
@@ -20,45 +19,90 @@ import { positionAt, sanAt, type TacticsPuzzle } from '../lib/tactics';
 import { soundForMove, inferMoveFlagsFromSan } from '../lib/sounds';
 import { coachRequest, playedMoveArrow, type GamePuzzle as Puzzle } from '../lib/gamePuzzle';
 import CoachPanel from '../components/CoachPanel';
+import {
+  Badge,
+  BoardFrame,
+  Button,
+  Card,
+  CardLink,
+  Heading,
+  Icon,
+  Page,
+  PlayedArrowSwatch,
+  Stack,
+  Text,
+  type BadgeTone,
+  type TextTone,
+} from '../components/ui';
 
-
-interface Stats { total: number; solved: number; failed: number; accuracy: number; due: number }
+interface Stats {
+  total: number;
+  solved: number;
+  failed: number;
+  accuracy: number;
+  due: number;
+}
 
 export default function Train() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'puzzles' ? 'puzzles' : 'mine';
-  const setTab = (next: 'mine' | 'puzzles') => setParams(next === 'puzzles' ? { tab: 'puzzles' } : {}, { replace: true });
-  const tabClass = (active: boolean) => `tab-pill flex items-center gap-1.5 ${active ? 'is-active' : ''}`;
+  const setTab = (next: 'mine' | 'puzzles') =>
+    setParams(next === 'puzzles' ? { tab: 'puzzles' } : {}, { replace: true });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div role="tablist" className="flex gap-1 border-b border-chesscom-200 dark:border-chesscom-700">
-        <button role="tab" aria-selected={tab === 'mine'} onClick={() => setTab('mine')} className={tabClass(tab === 'mine')}>
-          <Target className="h-4 w-4" /> {t('train.tabs.mine')}
-        </button>
-        <button role="tab" aria-selected={tab === 'puzzles'} onClick={() => setTab('puzzles')} className={tabClass(tab === 'puzzles')}>
-          <Zap className="h-4 w-4" /> {t('train.tabs.puzzles')}
+    <Page width="5xl" gap={4}>
+      <Stack role="tablist" direction="row" gap={1} borderBottom>
+        <Button
+          role="tab"
+          aria-selected={tab === 'mine'}
+          variant="tab"
+          active={tab === 'mine'}
+          icon="Target"
+          onClick={() => setTab('mine')}
+        >
+          {t('train.tabs.mine')}
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={tab === 'puzzles'}
+          variant="tab"
+          active={tab === 'puzzles'}
+          icon="Zap"
+          onClick={() => setTab('puzzles')}
+        >
+          {t('train.tabs.puzzles')}
           <BetaBadge />
-        </button>
-      </div>
+        </Button>
+      </Stack>
       {tab === 'puzzles' ? (
         <>
-          <header>
-            <h1 className="page-h1 flex items-center gap-2"><Zap className="h-6 w-6 text-gold-600" />{t('train.tabs.puzzles')}</h1>
-            <p className="page-sub">{t('train.puzzles.intro')}</p>
-          </header>
+          <Stack as="header" mode="block">
+            <Heading level={1} size="page" icon="Zap" iconSize="xl" iconTone="gold-600">
+              {t('train.tabs.puzzles')}
+            </Heading>
+            <Text variant="pageSub">{t('train.puzzles.intro')}</Text>
+          </Stack>
           <TacticsPuzzles
             daily={params.get('daily') === '1'}
             onLeaveDaily={() => setParams({ tab: 'puzzles' }, { replace: true })}
           />
-          <footer className="pt-2 text-center text-xs text-chesscom-400">
+          <Stack as="footer" mode="block" padTop="2" textAlign="center" textSize="xs" tone="subtle">
             {t('train.puzzles.credit')}{' '}
-            <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-chesscom-600 dark:hover:text-chesscom-200">database.lichess.org</a>
-          </footer>
+            <Button
+              href="https://database.lichess.org/#puzzles"
+              target="_blank"
+              rel="noreferrer noopener"
+              variant="link-external"
+            >
+              database.lichess.org
+            </Button>
+          </Stack>
         </>
-      ) : <FromYourGames onPuzzles={() => setTab('puzzles')} />}
-    </div>
+      ) : (
+        <FromYourGames onPuzzles={() => setTab('puzzles')} />
+      )}
+    </Page>
   );
 }
 
@@ -81,73 +125,91 @@ function FromYourGames({ onPuzzles }: { onPuzzles: () => void }) {
 
   const puzzle = data?.puzzle ?? null;
   const header = (
-    <header className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="page-h1 flex items-center gap-2"><Target className="h-6 w-6 text-board-dark" />{t('train.title', { defaultValue: 'Tactic Trainer' })}</h1>
-        <p className="page-sub">{t('train.intro', { defaultValue: 'Personal puzzles drawn from your own analyzed games.' })}</p>
-      </div>
+    <Stack as="header" direction="col-sm-row" gap={3} bottomMargin="3">
+      <Stack mode="block">
+        <Heading level={1} size="page" icon="Target" iconSize="xl" iconTone="board">
+          {t('train.title', { defaultValue: 'Tactic Trainer' })}
+        </Heading>
+        <Text variant="pageSub">
+          {t('train.intro', { defaultValue: 'Personal puzzles drawn from your own analyzed games.' })}
+        </Text>
+      </Stack>
       {stats && stats.total > 0 && (
-        <div className="flex items-center gap-3 text-xs text-chesscom-500">
-          <Stat label={t('train.solved', { defaultValue: 'Solved' })} value={stats.solved} tone="text-board-dark" />
-          <Stat label={t('train.mine.dueLabel')} value={stats.due} tone={stats.due > 0 ? 'text-gold-600' : undefined} />
+        <Stack direction="row" align="center" gap={3} textSize="xs" tone="muted">
+          <Stat label={t('train.solved', { defaultValue: 'Solved' })} value={stats.solved} tone="board" />
+          <Stat label={t('train.mine.dueLabel')} value={stats.due} tone={stats.due > 0 ? 'gold' : undefined} />
           <Stat label={t('train.accuracy', { defaultValue: 'Accuracy' })} value={`${stats.accuracy}%`} />
-        </div>
+        </Stack>
       )}
-    </header>
+    </Stack>
   );
 
-  if (isLoading) return <div className="card p-10 text-center text-sm text-chesscom-500">{t('common.loading')}</div>;
+  if (isLoading) {
+    return (
+      <Card padding="empty" emptyMessage>
+        {t('common.loading')}
+      </Card>
+    );
+  }
 
   if (!puzzle) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4">
+      <Page width="2xl" gap={4}>
         {header}
-        <div className="card flex flex-col items-center gap-3 p-10 text-center">
-          <Trophy className="h-8 w-8 text-gold-500" />
-          <div className="text-base font-semibold">{t('train.allClear', { defaultValue: "Nothing to train — you're caught up." })}</div>
-          <p className="max-w-md text-sm text-chesscom-500">{t('train.allClearDesc', { defaultValue: 'Play more games and analyze them to unlock new puzzles. Every blunder you fix here is a pattern you stop repeating in real games.' })}</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <button onClick={onPuzzles} className="btn-primary text-sm"><Zap className="h-4 w-4" /> {t('train.tabs.puzzles')}</button>
-            <Link to="/play" className="btn-secondary text-sm">{t('home.playTitle')}</Link>
-            <Link to="/review" className="btn-secondary text-sm">{t('review.title')}</Link>
-          </div>
-        </div>
-      </div>
+        <Card padding="empty" centered gap={3}>
+          <Icon name="Trophy" size="3xl" tone="gold" />
+          <Text as="div" size="base" weight="semibold">
+            {t('train.allClear', { defaultValue: "Nothing to train — you're caught up." })}
+          </Text>
+          <Text size="sm" tone="muted" maxWidth="md">
+            {t('train.allClearDesc', {
+              defaultValue:
+                'Play more games and analyze them to unlock new puzzles. Every blunder you fix here is a pattern you stop repeating in real games.',
+            })}
+          </Text>
+          <Stack direction="row" wrap justify="center" gap={2} topMargin="2">
+            <Button variant="primary" size="sm" icon="Zap" onClick={onPuzzles}>
+              {t('train.tabs.puzzles')}
+            </Button>
+            <Button to="/play" variant="secondary" size="sm">{t('home.playTitle')}</Button>
+            <Button to="/review" variant="secondary" size="sm">{t('review.title')}</Button>
+          </Stack>
+        </Card>
+      </Page>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <Page width="5xl" gap={0}>
       {header}
       <OwnPuzzle key={`${puzzle.game_id}:${puzzle.ply}:${run}`} puzzle={puzzle} onNext={() => setRun((r) => r + 1)} />
-    </div>
+    </Page>
   );
 }
 
-// 'play': your move; 'checking': the engine looks at a move that isn't the
-// line's; 'wrong': a wrong try, the board went back; 'solved': done;
-// 'shown': "show me" plays the rest of the line.
 type Status = 'play' | 'checking' | 'wrong' | 'solved' | 'shown';
 
-interface AttemptResult { counted: boolean; done: boolean; due_on: string | null }
+interface AttemptResult {
+  counted: boolean;
+  done: boolean;
+  due_on: string | null;
+}
 
 function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
-  // The line in the shape of a Lichess puzzle, for the shared board helpers.
-  const line = useMemo<TacticsPuzzle>(() => ({ id: '', fen: puzzle.fen, moves: puzzle.line, rating: 0, themes: [] }), [puzzle]);
+  const line = useMemo<TacticsPuzzle>(
+    () => ({ id: '', fen: puzzle.fen, moves: puzzle.line, rating: 0, themes: [] }),
+    [puzzle],
+  );
   const ownMoves = Math.ceil(puzzle.line.length / 2);
-  // How many moves of the line are on the board; yours are the even ones.
   const [n, setN] = useState(0);
   const [status, setStatus] = useState<Status>('play');
-  // The first try: lost with the first wrong move or hint (sent once).
   const [clean, setClean] = useState(true);
   const [hint, setHint] = useState<'none' | 'piece' | 'move'>('none');
   const [boardKey, setBoardKey] = useState(0);
-  // A different move the engine found just as good: where it left the board.
   const [alt, setAlt] = useState<{ san: string; fen: string; lastMove: [string, string] } | null>(null);
-  // The move the engine is looking at stays on the board meanwhile.
   const [trying, setTrying] = useState<{ fen: string; lastMove: [string, string] } | null>(null);
   const [, setResult] = useState<AttemptResult | null>(null);
 
@@ -156,11 +218,21 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
   const yourTurn = !done && n % 2 === 0 && (status === 'play' || status === 'wrong');
 
   function send(solved: boolean, attempted?: string) {
-    api.post<AttemptResult>('/api/train/attempt', {
-      game_id: puzzle.game_id, ply: puzzle.ply, solved, attempted_uci: attempted, today: localDay(),
-    })
-      .then((r) => { setResult(r); void qc.invalidateQueries({ queryKey: ['train-stats'] }); })
-      .catch(() => { /* the puzzle goes on; it just isn't in the queue */ });
+    api
+      .post<AttemptResult>('/api/train/attempt', {
+        game_id: puzzle.game_id,
+        ply: puzzle.ply,
+        solved,
+        attempted_uci: attempted,
+        today: localDay(),
+      })
+      .then((r) => {
+        setResult(r);
+        void qc.invalidateQueries({ queryKey: ['train-stats'] });
+      })
+      .catch(() => {
+        /* the puzzle goes on; it just isn't in the queue */
+      });
   }
   function lose(attempted?: string) {
     if (!clean) return;
@@ -172,14 +244,16 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
     if (clean) send(true, puzzle.line[0]);
   }
 
-  // The opponent's replies after a short pause — and, after "show me", yours.
   useEffect(() => {
     if (done || status === 'solved' || status === 'checking') return;
     if (n % 2 === 0 && status !== 'shown') return;
-    const id = window.setTimeout(() => {
-      soundForMove(inferMoveFlagsFromSan(sanAt(line, n)));
-      setN(n + 1);
-    }, status === 'shown' ? 700 : 450);
+    const id = window.setTimeout(
+      () => {
+        soundForMove(inferMoveFlagsFromSan(sanAt(line, n)));
+        setN(n + 1);
+      },
+      status === 'shown' ? 700 : 450,
+    );
     return () => window.clearTimeout(id);
   }, [n, done, status, line]);
 
@@ -187,9 +261,7 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
     const want = puzzle.line[n];
     if (!want) return false;
     if (uci === want) return true;
-    // The board sends a promotion with its piece; a missing one means a queen.
     if (want.length === 5 && want.endsWith('q') && uci === want.slice(0, 4)) return true;
-    // Any checkmate is right.
     const chess = new Chess(pos.fen);
     try {
       chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4, 5) || undefined });
@@ -207,7 +279,10 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
   }
 
   function onMove(uci: string) {
-    if (!yourTurn) { setBoardKey((k) => k + 1); return; }
+    if (!yourTurn) {
+      setBoardKey((k) => k + 1);
+      return;
+    }
     if (isLineMove(uci)) {
       soundForMove(inferMoveFlagsFromSan(sanAt(line, n)));
       setHint('none');
@@ -220,9 +295,10 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
       }
       return;
     }
-    // Your move from the game is never the answer.
-    if (n === 0 && uci === puzzle.played_uci) { wrong(uci); return; }
-    // Not the line's move — maybe just as good: ask the engine.
+    if (n === 0 && uci === puzzle.played_uci) {
+      wrong(uci);
+      return;
+    }
     const chess = new Chess(pos.fen);
     let m;
     try {
@@ -234,9 +310,13 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
     const tried = { san: m.san, fen: chess.fen(), lastMove: [m.from, m.to] as [string, string] };
     setTrying(tried);
     setStatus('checking');
-    api.post<{ ok: boolean }>('/api/train/check', { game_id: puzzle.game_id, ply: puzzle.ply, step: n, uci })
+    api
+      .post<{ ok: boolean }>('/api/train/check', { game_id: puzzle.game_id, ply: puzzle.ply, step: n, uci })
       .then((r) => {
-        if (!r.ok) { wrong(uci); return; }
+        if (!r.ok) {
+          wrong(uci);
+          return;
+        }
         soundForMove(inferMoveFlagsFromSan(tried.san));
         setTrying(null);
         setAlt(tried);
@@ -259,17 +339,18 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
 
   const finished = status === 'solved' || (status === 'shown' && done);
   const shown = alt ?? trying;
-  // The move you played in the game stays on the board as a red arrow while
-  // the puzzle position is, so you don't have to work out which move it was.
   const played = playedMoveArrow(puzzle, n === 0 && !shown);
 
   const arrows = useMemo(() => {
     const own = played ? [played] : [];
     if (!yourTurn || hint === 'none') return own;
     const uci = puzzle.line[n]!;
-    return [...own, hint === 'piece'
-      ? { orig: uci.slice(0, 2), brush: 'paleBlue' }
-      : { orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush: 'paleBlue' }];
+    return [
+      ...own,
+      hint === 'piece'
+        ? { orig: uci.slice(0, 2), brush: 'paleBlue' }
+        : { orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush: 'paleBlue' },
+    ];
   }, [played, yourTurn, hint, puzzle, n]);
 
   const { data: coach } = useQuery({
@@ -281,16 +362,27 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
   const lastMove = shown?.lastMove ?? pos.lastMove;
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      <div className={`mx-auto w-full lg:flex-1 lg:max-w-[640px] board-theme-${user?.profile.board_theme ?? 'green'}`}>
-        <div className="mb-2 flex items-center justify-between rounded-md bg-white px-3 py-2 text-xs shadow-soft dark:bg-chesscom-800">
-          <span className="font-medium text-chesscom-700 dark:text-chesscom-200">
-            {puzzle.side_to_move === 'white' ? t('train.whiteToMove', { defaultValue: 'White to move' }) : t('train.blackToMove', { defaultValue: 'Black to move' })}
-          </span>
-          <span className="font-mono text-xs tabular-nums text-chesscom-500">
-            {t('train.fromYourGame', { defaultValue: 'From your game · {{w}} vs {{b}}', w: puzzle.white, b: puzzle.black })}
-          </span>
-        </div>
+    <Stack direction="col-lg-row" gap={4}>
+      <BoardFrame
+        variant="train"
+        theme={user?.profile.board_theme}
+        headerLeft={
+          <Text as="span" weight="medium" tone="secondary">
+            {puzzle.side_to_move === 'white'
+              ? t('train.whiteToMove', { defaultValue: 'White to move' })
+              : t('train.blackToMove', { defaultValue: 'Black to move' })}
+          </Text>
+        }
+        headerRight={
+          <Text as="span" mono size="xs" tabular tone="muted">
+            {t('train.fromYourGame', {
+              defaultValue: 'From your game · {{w}} vs {{b}}',
+              w: puzzle.white,
+              b: puzzle.black,
+            })}
+          </Text>
+        }
+      >
         <ChessBoard
           fen={boardFen}
           orientation={puzzle.side_to_move}
@@ -301,100 +393,135 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
           arrows={arrows as never}
           resetKey={boardKey}
         />
-      </div>
+      </BoardFrame>
 
-      <aside className="lg:w-[340px] space-y-3">
-        <div className="card p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-[11px] uppercase tracking-wider text-chesscom-500">{t('train.taskTitle', { defaultValue: 'Find the move you missed' })}</div>
-            {puzzle.review && <span className="badge bg-gold-500/15 text-gold-700 dark:text-gold-400"><Repeat className="h-3 w-3" /> {t('train.mine.review')}</span>}
-          </div>
-          <div className="mt-1 text-sm text-chesscom-700 dark:text-chesscom-200">
-            {t('train.taskBody', { defaultValue: 'In the actual game you played {{played}}. Find a stronger move.', played: puzzle.played_san })}
+      <Stack as="aside" mode="space" gap={3} asideWidth="340">
+        <Card padding="md">
+          <Stack direction="row" align="center" justify="between" gap={2}>
+            <Text as="div" size="11" uppercase tracking="wider" tone="muted">
+              {t('train.taskTitle', { defaultValue: 'Find the move you missed' })}
+            </Text>
+            {puzzle.review && (
+              <Badge tone="gold" icon="Repeat">
+                {t('train.mine.review')}
+              </Badge>
+            )}
+          </Stack>
+          <Text as="div" size="sm" tone="secondary" topMargin="1">
+            {t('train.taskBody', {
+              defaultValue: 'In the actual game you played {{played}}. Find a stronger move.',
+              played: puzzle.played_san,
+            })}
             {ownMoves > 1 && <> {t('train.mine.moves', { count: ownMoves })}</>}
-          </div>
-          <div className="mt-2 flex items-center gap-2 text-xs text-chesscom-500">
-            {/* The colour of the board's red arrow (chessground's `red` brush). */}
-            <span aria-hidden="true" className="h-1 w-5 shrink-0 rounded bg-[#882020]" />
+          </Text>
+          <Stack direction="row" align="center" gap={2} topMargin="2" textSize="xs" tone="muted">
+            <PlayedArrowSwatch />
             {t('train.mine.playedArrow', { played: puzzle.played_san })}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-chesscom-500">
-            <span className={`badge ${tagTone(puzzle.classification)}`}>{puzzle.classification}</span>
-            {puzzle.centipawn_loss > 0 && <span>−{(puzzle.centipawn_loss / 100).toFixed(1)} pawn equivalent</span>}
-          </div>
-        </div>
+          </Stack>
+          <Stack direction="row" wrap align="center" gap={2} topMargin="3" textSize="xs" tone="muted">
+            <Badge tone={tagTone(puzzle.classification)}>{puzzle.classification}</Badge>
+            {puzzle.centipawn_loss > 0 && (
+              <Text as="span">−{(puzzle.centipawn_loss / 100).toFixed(1)} pawn equivalent</Text>
+            )}
+          </Stack>
+        </Card>
 
-        <div className={`card p-4 ${status === 'wrong' ? 'border-move-mistake bg-move-mistake/5' : finished && status === 'solved' ? 'border-board-dark bg-board-dark/5' : ''}`}>
+        <Card
+          padding="md"
+          tone={status === 'wrong' ? 'wrong' : finished && status === 'solved' ? 'solved' : 'default'}
+        >
           {status === 'play' && (
-            <div className="text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">
+            <Text as="div" size="sm" weight="semibold" tone="primary">
               {n === 0 ? t('train.mine.yourMove') : t('train.mine.goOn')}
-            </div>
+            </Text>
           )}
           {status === 'checking' && (
-            <div className="flex items-center gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
-              <Loader2 className="h-4 w-4 animate-spin text-chesscom-400" /> {t('train.mine.checking')}
-            </div>
+            <Stack direction="row" align="center" gap={2} textSize="sm" tone="secondary">
+              <Icon name="Loader2" size="md" spin tone="muted" />
+              {t('train.mine.checking')}
+            </Stack>
           )}
           {status === 'wrong' && (
-            <div className="flex items-start gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
-              <X className="mt-0.5 h-4 w-4 shrink-0 text-move-mistake" /> <span>{t('train.puzzles.wrong')}</span>
-            </div>
+            <Stack direction="row" align="start" gap={2} textSize="sm" tone="secondary">
+              <Icon name="X" size="md" offsetTop="0.5" shrink tone="move-mistake" />
+              <Text as="span">{t('train.puzzles.wrong')}</Text>
+            </Stack>
           )}
           {status === 'solved' && (
-            <div className="space-y-1">
-              <div className="flex items-start gap-2 text-sm font-semibold">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-board-dark" />
-                {alt ? t('train.mine.alsoGood', { best: puzzle.line_san[n] ?? puzzle.best_san }) : t('train.correct', { defaultValue: 'Correct!' })}
-              </div>
-              {clean && puzzle.review && <div className="text-xs text-chesscom-500">{t('train.mine.learned')}</div>}
-            </div>
+            <Stack mode="space" gap={1}>
+              <Stack direction="row" align="start" gap={2} textSize="sm" weight="semibold">
+                <Icon name="Check" size="md" offsetTop="0.5" shrink tone="board" />
+                {alt
+                  ? t('train.mine.alsoGood', { best: puzzle.line_san[n] ?? puzzle.best_san })
+                  : t('train.correct', { defaultValue: 'Correct!' })}
+              </Stack>
+              {clean && puzzle.review && (
+                <Text as="div" size="xs" tone="muted">{t('train.mine.learned')}</Text>
+              )}
+            </Stack>
           )}
           {status === 'shown' && (
-            <div className="flex items-start gap-2 text-sm text-chesscom-700 dark:text-chesscom-200">
-              <Eye className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" /> {done ? t('train.puzzles.shownDone') : t('train.puzzles.showing')}
-            </div>
+            <Stack direction="row" align="start" gap={2} textSize="sm" tone="secondary">
+              <Icon name="Eye" size="md" offsetTop="0.5" shrink tone="gold-600" />
+              {done ? t('train.puzzles.shownDone') : t('train.puzzles.showing')}
+            </Stack>
           )}
           {!clean && (finished || status === 'wrong') && (
-            <div className="mt-1 text-xs text-chesscom-500">{t('train.mine.comesBack')}</div>
+            <Text as="div" size="xs" tone="muted" topMargin="1">{t('train.mine.comesBack')}</Text>
           )}
 
           {finished && (
-            <div className="mt-2 text-xs text-chesscom-500">
-              {t('train.mine.solution')} <span className="font-mono">{puzzle.line_san.join(' ')}</span>
-            </div>
+            <Text as="div" size="xs" tone="muted" topMargin="2">
+              {t('train.mine.solution')} <Text as="span" mono>{puzzle.line_san.join(' ')}</Text>
+            </Text>
           )}
 
           {!finished && status !== 'shown' && status !== 'checking' && (
-            <div className="mt-3 flex gap-2">
-              <button onClick={showHint} disabled={hint === 'move'} className="btn-secondary flex-1 text-sm">
-                <Lightbulb className="h-4 w-4" /> {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
-              </button>
-              <button onClick={showSolution} className="btn-secondary flex-1 text-sm">
-                <Eye className="h-4 w-4" /> {t('train.puzzles.solution')}
-              </button>
-            </div>
+            <Stack direction="row" gap={2} topMargin="3">
+              <Button variant="secondary" flex={1} size="sm" icon="Lightbulb" disabled={hint === 'move'} onClick={showHint}>
+                {hint === 'none' ? t('train.puzzles.hint') : t('train.puzzles.hintMove')}
+              </Button>
+              <Button variant="secondary" flex={1} size="sm" icon="Eye" onClick={showSolution}>
+                {t('train.puzzles.solution')}
+              </Button>
+            </Stack>
           )}
           {(finished || status === 'shown') && (
-            <div className="mt-3 flex gap-2">
+            <Stack direction="row" gap={2} topMargin="3">
               {status === 'shown' && done && (
-                <button onClick={() => { setN(0); setStatus('play'); setBoardKey((k) => k + 1); }} className="btn-secondary flex-1 text-sm">
-                  <RotateCcw className="h-4 w-4" /> {t('train.puzzles.tryIt')}
-                </button>
+                <Button
+                  variant="secondary"
+                  flex={1}
+                  size="sm"
+                  icon="RotateCcw"
+                  onClick={() => {
+                    setN(0);
+                    setStatus('play');
+                    setBoardKey((k) => k + 1);
+                  }}
+                >
+                  {t('train.puzzles.tryIt')}
+                </Button>
               )}
-              <button onClick={onNext} disabled={!done && !alt} className="btn-primary flex-1 text-sm">
-                {t('train.nextPuzzle', { defaultValue: 'Next puzzle' })} <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+              <Button
+                variant="primary"
+                flex={1}
+                size="sm"
+                iconRight="ArrowRight"
+                disabled={!done && !alt}
+                onClick={onNext}
+              >
+                {t('train.nextPuzzle', { defaultValue: 'Next puzzle' })}
+              </Button>
+            </Stack>
           )}
-        </div>
+        </Card>
 
-        {/* Once it's over (never before — it would give the answer away): the
-            coach on why the engine's move beats the one you played. */}
         {finished && (
-          <div className="card p-4">
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-chesscom-500">
+          <Card padding="md">
+            <Text as="div" size="11" weight="semibold" uppercase tracking="wide" tone="muted" bottomMargin="1">
               {t('train.mine.coachTitle', { best: puzzle.best_san, played: puzzle.played_san })}
-            </div>
+            </Text>
             <CoachPanel
               systemConfigured={coach?.configured ?? false}
               request={() => coachRequest(puzzle)}
@@ -402,30 +529,34 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
               triggerKey={`${puzzle.game_id}:${puzzle.ply}`}
               compact
             />
-          </div>
+          </Card>
         )}
 
-        <Link to={`/review/${puzzle.game_id}?ply=${puzzle.ply}`} className="card-hover flex items-center gap-2 p-3 text-xs">
-          <BookOpen className="h-4 w-4 text-chesscom-400" />
-          <span className="text-chesscom-600 dark:text-chesscom-200">{t('train.openInReview', { defaultValue: 'Open this position in the full review' })}</span>
-        </Link>
-      </aside>
-    </div>
+        <CardLink to={`/review/${puzzle.game_id}?ply=${puzzle.ply}`} variant="compact">
+          <Icon name="BookOpen" size="md" tone="muted" />
+          <Text as="span" tone="chesscom-600">
+            {t('train.openInReview', { defaultValue: 'Open this position in the full review' })}
+          </Text>
+        </CardLink>
+      </Stack>
+    </Stack>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string | number; tone?: string }) {
+function Stat({ label, value, tone }: { label: string; value: string | number; tone?: TextTone }) {
   return (
-    <div className="flex flex-col items-end leading-tight">
-      <span className="text-[10px] uppercase tracking-wide text-chesscom-400">{label}</span>
-      <span className={`font-mono text-sm font-semibold tabular-nums ${tone ?? 'text-chesscom-700 dark:text-chesscom-200'}`}>{value}</span>
-    </div>
+    <Stack align="end" leading="tight">
+      <Text as="span" size="2xs" uppercase tracking="wide" tone="subtle">{label}</Text>
+      <Text as="span" mono tabular size="sm" weight="semibold" tone={tone ?? 'secondary'}>
+        {value}
+      </Text>
+    </Stack>
   );
 }
 
-function tagTone(c: string): string {
-  if (c === 'blunder') return 'bg-mistake/15 text-mistake';
-  if (c === 'mistake') return 'bg-gold-500/15 text-gold-700 dark:text-gold-400';
-  if (c === 'miss') return 'bg-mistake/10 text-mistake';
-  return 'bg-chesscom-100 text-chesscom-600 dark:bg-chesscom-700/40 dark:text-chesscom-300';
+function tagTone(c: string): BadgeTone {
+  if (c === 'blunder') return 'blunder';
+  if (c === 'mistake') return 'gold';
+  if (c === 'miss') return 'miss';
+  return 'neutral-tag';
 }

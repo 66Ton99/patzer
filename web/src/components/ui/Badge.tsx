@@ -21,7 +21,8 @@ export type BadgeTone =
   | 'score-bad'
   | 'score-neutral'
   | 'blunder'
-  | 'miss';
+  | 'miss'
+  | 'neutral-tag';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   accent: 'badge bg-accent-100 text-accent-700',
@@ -43,6 +44,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   'score-neutral': 'rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums bg-chesscom-100 text-chesscom-600 dark:bg-chesscom-700/40 dark:text-chesscom-300',
   blunder: 'badge bg-mistake/15 text-mistake',
   miss: 'badge bg-mistake/10 text-mistake',
+  'neutral-tag': 'badge bg-chesscom-100 text-chesscom-600 dark:bg-chesscom-700/40 dark:text-chesscom-300',
 };
 
 export interface BadgeProps {

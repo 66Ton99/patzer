@@ -37,7 +37,11 @@ export interface CardProps {
   gap?: 2 | 3 | 4;
   space?: 3 | 4;
   centered?: boolean;
+  justifyCenter?: boolean;
+  groupRow?: boolean;
+  skeletonRow?: boolean;
   emptyMessage?: boolean;
+  emptySubtle?: boolean;
   divide?: boolean;
   relative?: boolean;
   fullWidth?: boolean;
@@ -58,7 +62,11 @@ export function Card({
   gap,
   space,
   centered = false,
+  justifyCenter = false,
+  groupRow = false,
+  skeletonRow = false,
   emptyMessage = false,
+  emptySubtle = false,
   divide = false,
   relative = false,
   fullWidth = false,
@@ -78,6 +86,8 @@ export function Card({
 
   const cls = clsx(
     baseCls,
+    groupRow && 'group relative flex items-center gap-3 p-3 sm:gap-4 sm:p-4',
+    skeletonRow && 'flex h-16 animate-pulse items-center gap-3',
     relative && 'relative',
     overflow === 'hidden' && 'overflow-hidden',
     overflow === 'auto' && 'max-h-full overflow-y-auto',
@@ -85,6 +95,7 @@ export function Card({
     maxWidth === 'md' && 'max-w-md',
     divide && 'divide-y divide-ink-100 dark:divide-ink-800',
     centered && 'flex flex-col items-center text-center',
+    justifyCenter && 'justify-center',
     gap === 2 && 'gap-2',
     gap === 3 && 'gap-3',
     gap === 4 && 'gap-4',
@@ -93,6 +104,7 @@ export function Card({
     PADDING_CLASSES[padding],
     textSize === 'xs' && 'text-xs',
     emptyMessage && 'text-center text-sm text-chesscom-500',
+    emptySubtle && 'text-center text-sm text-chesscom-400',
     shadow === 'lift' && 'shadow-lift',
     TONE_CLASSES[tone],
   );

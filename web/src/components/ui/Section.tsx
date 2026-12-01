@@ -15,7 +15,7 @@ const ICON_BOX_CLASSES: Record<SectionIconTone, string> = {
 
 export interface SectionProps {
   id?: string;
-  variant?: 'card' | 'card-header-sm' | 'plain' | 'plain-tight' | 'bare';
+  variant?: 'card' | 'card-header-sm' | 'card-kicker' | 'plain' | 'plain-tight' | 'bare';
   headerVariant?: 'default' | 'admin';
   title?: ReactNode;
   titleTone?: 'muted' | 'board' | 'subtle';
@@ -23,9 +23,11 @@ export interface SectionProps {
   description?: ReactNode;
   icon?: string;
   iconTone?: SectionIconTone;
+  kickerIconTone?: 'board' | 'gold';
   badge?: ReactNode;
   gap?: 0 | 3 | 4;
   padding?: 'none' | 'md' | 'lg';
+  scrollBody?: '70vh';
   topMargin?: 'none' | 'lg';
   children: ReactNode;
   className?: never;
@@ -65,12 +67,31 @@ export function Section({
   description,
   icon,
   iconTone = 'accent',
+  kickerIconTone = 'board',
   badge,
   gap = 4,
   padding = 'lg',
+  scrollBody,
   topMargin = 'none',
   children,
 }: SectionProps) {
+  if (variant === 'card-kicker') {
+    return (
+      <section id={id} className="card overflow-hidden">
+        {title && (
+          <div className="flex items-center gap-2 border-b border-chesscom-200 px-4 py-3 dark:border-chesscom-700">
+            {icon && <Icon name={icon} size="md" tone={kickerIconTone} />}
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">{title}</h2>
+          </div>
+        )}
+        {scrollBody === '70vh' ? (
+          <div className="max-h-[70vh] overflow-y-auto p-2">{children}</div>
+        ) : (
+          children
+        )}
+      </section>
+    );
+  }
   if (variant === 'bare') {
     return (
       <section id={id} className={topMargin === 'lg' ? 'mt-10' : undefined}>

@@ -8,10 +8,12 @@ export type TextTone =
   | 'default'
   | 'primary'
   | 'secondary'
+  | 'secondary-bright'
   | 'muted'
   | 'subtle'
   | 'faint'
   | 'faint-dark'
+  | 'chesscom-600'
   | 'ink-600'
   | 'ink-500'
   | 'ink-400'
@@ -61,10 +63,12 @@ const TONE_CLASSES: Record<TextTone, string> = {
   default: '',
   primary: 'text-chesscom-900 dark:text-chesscom-100',
   secondary: 'text-chesscom-700 dark:text-chesscom-200',
+  'secondary-bright': 'text-chesscom-700 dark:text-chesscom-100',
   muted: 'text-chesscom-500',
   subtle: 'text-chesscom-400',
   faint: 'text-chesscom-300',
   'faint-dark': 'text-chesscom-300 dark:text-chesscom-600',
+  'chesscom-600': 'text-chesscom-600 dark:text-chesscom-200',
   'ink-600': 'text-ink-600 dark:text-ink-300',
   'ink-500': 'text-ink-500',
   'ink-400': 'text-ink-400',
@@ -108,10 +112,10 @@ export interface TextProps {
   clamp?: 1 | 2;
   align?: 'left' | 'center' | 'right';
   maxWidth?: 'md' | 'xl';
-  topMargin?: '0.5' | '1' | '4';
+  topMargin?: '0.5' | '1' | '2' | '4';
   bottomMargin?: '1' | '3';
   leftMargin?: '1';
-  xMargin?: '1.5';
+  xMargin?: '1' | '1.5';
   pad?: 'empty-row';
   block?: boolean;
   flex1?: boolean;
@@ -164,10 +168,12 @@ export function Text({
     pad === 'empty-row' && 'px-4 py-6',
     topMargin === '0.5' && 'mt-0.5',
     topMargin === '1' && 'mt-1',
+    topMargin === '2' && 'mt-2',
     topMargin === '4' && 'mt-4',
     bottomMargin === '1' && 'mb-1',
     bottomMargin === '3' && 'mb-3',
     leftMargin === '1' && 'ml-1',
+    xMargin === '1' && 'mx-1',
     xMargin === '1.5' && 'mx-1.5',
     variant === 'pageSub' && 'page-sub',
     variant === 'sectionTitle' && 'section-title',

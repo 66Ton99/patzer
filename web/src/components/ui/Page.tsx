@@ -36,6 +36,7 @@ export interface PageProps {
   actions?: ReactNode;
   headerStyle?: 'page' | 'large' | 'admin';
   headerGap?: 2 | 3;
+  headerRowAlways?: boolean;
   children: ReactNode;
   className?: never;
 }
@@ -52,6 +53,7 @@ export function Page({
   actions,
   headerStyle = 'page',
   headerGap = 2,
+  headerRowAlways = false,
   children,
 }: PageProps) {
   const wrapCls = clsx(
@@ -77,7 +79,7 @@ export function Page({
         ) : (
           <header
             className={clsx(
-              actions &&
+              (actions || headerRowAlways) &&
                 clsx(
                   'flex flex-col sm:flex-row sm:items-end sm:justify-between',
                   headerGap === 3 ? 'gap-3' : 'gap-2',

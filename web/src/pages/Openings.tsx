@@ -7,15 +7,31 @@
 // a built-in line or any line of this tree, with a daily review of your misses.
 
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { BookMarked, ChevronRight, ChevronDown, Compass, GraduationCap, Target } from 'lucide-react';
 import ChessBoard from '../components/ChessBoard';
 import BetaBadge from '../components/BetaBadge';
 import OpeningTrainer, { TRAINER_QUERY_KEY, fetchTrainer } from '../components/OpeningTrainer';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
+import {
+  Badge,
+  BoardFrame,
+  Button,
+  Card,
+  Grid,
+  GridCell,
+  Icon,
+  Page,
+  Section,
+  SkeletonBlock,
+  Stack,
+  Text,
+  TreeItemRow,
+  type BadgeTone,
+  type TextTone,
+} from '../components/ui';
 
 interface TreeNode {
   san: string;
@@ -31,7 +47,10 @@ interface TreeNode {
   children: TreeNode[];
 }
 
-interface TreeResponse { total_games: number; root: TreeNode }
+interface TreeResponse {
+  total_games: number;
+  root: TreeNode;
+}
 
 const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -39,51 +58,59 @@ export default function Openings() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'trainer' ? 'trainer' : 'tree';
-  // ?line=<id> — straight into one of the built-in lines (the Learn section links here).
   const startLine = searchParams.get('line');
   const { data, isLoading } = useQuery({
     queryKey: ['openings-tree'],
     queryFn: () => api.get<TreeResponse>('/api/openings/tree'),
   });
   const { data: trainer } = useQuery({ queryKey: TRAINER_QUERY_KEY, queryFn: fetchTrainer });
-  // Moves up to the tree node picked with "Practice this line".
   const [practice, setPractice] = useState<string[] | null>(null);
 
   function setTab(next: 'tree' | 'trainer') {
     setSearchParams(next === 'trainer' ? { tab: 'trainer' } : {}, { replace: true });
   }
 
-  const tabClass = (active: boolean) => `tab-pill flex items-center gap-1.5 ${active ? 'is-active' : ''}`;
-
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="page-h1 flex items-center gap-2">
-            <BookMarked className="h-6 w-6 text-gold-600" />
-            {t('openings.title', { defaultValue: 'Openings' })}
-          </h1>
-          <p className="page-sub">{t('openings.subtitle', { defaultValue: 'Your repertoire as a tree.' })}</p>
-        </div>
-        {tab === 'tree' && !!data?.total_games && (
-          <div className="text-xs text-chesscom-500">
+    <Page
+      width="7xl"
+      gap={5}
+      headerRowAlways
+      title={t('openings.title', { defaultValue: 'Openings' })}
+      titleIcon="BookMarked"
+      titleIconTone="gold-600"
+      subtitle={t('openings.subtitle', { defaultValue: 'Your repertoire as a tree.' })}
+      actions={
+        tab === 'tree' && !!data?.total_games ? (
+          <Text as="div" size="xs" tone="muted">
             {t('openings.totalGames', { defaultValue: '{{n}} games in repertoire', n: data.total_games })}
-          </div>
-        )}
-      </header>
-
-      <div role="tablist" className="flex gap-1 border-b border-chesscom-200 dark:border-chesscom-700">
-        <button role="tab" aria-selected={tab === 'tree'} onClick={() => setTab('tree')} className={tabClass(tab === 'tree')}>
-          <Compass className="h-4 w-4" /> {t('openings.tabs.tree')}
-        </button>
-        <button role="tab" aria-selected={tab === 'trainer'} onClick={() => setTab('trainer')} className={tabClass(tab === 'trainer')}>
-          <GraduationCap className="h-4 w-4" /> {t('openings.tabs.trainer')}
+          </Text>
+        ) : undefined
+      }
+    >
+      <Stack role="tablist" direction="row" gap={1} borderBottom>
+        <Button
+          role="tab"
+          aria-selected={tab === 'tree'}
+          variant="tab"
+          active={tab === 'tree'}
+          icon="Compass"
+          onClick={() => setTab('tree')}
+        >
+          {t('openings.tabs.tree')}
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={tab === 'trainer'}
+          variant="tab"
+          active={tab === 'trainer'}
+          icon="GraduationCap"
+          onClick={() => setTab('trainer')}
+        >
+          {t('openings.tabs.trainer')}
           <BetaBadge />
-          {!!trainer?.due && (
-            <span className="badge bg-gold-500/15 font-mono tabular-nums text-gold-700 dark:text-gold-300">{trainer.due}</span>
-          )}
-        </button>
-      </div>
+          {!!trainer?.due && <Badge tone="gold-mono">{trainer.due}</Badge>}
+        </Button>
+      </Stack>
 
       {tab === 'trainer' ? (
         <OpeningTrainer
@@ -95,13 +122,24 @@ export default function Openings() {
       ) : isLoading ? (
         <Skeleton />
       ) : (
-        <RepertoireTree data={data} onPractice={(moves) => { setPractice(moves); setTab('trainer'); }} onTrainer={() => setTab('trainer')} />
+        <RepertoireTree
+          data={data}
+          onPractice={(moves) => {
+            setPractice(moves);
+            setTab('trainer');
+          }}
+          onTrainer={() => setTab('trainer')}
+        />
       )}
-    </div>
+    </Page>
   );
 }
 
-function RepertoireTree({ data, onPractice, onTrainer }: {
+function RepertoireTree({
+  data,
+  onPractice,
+  onTrainer,
+}: {
   data: TreeResponse | undefined;
   onPractice: (moves: string[]) => void;
   onTrainer: () => void;
@@ -109,8 +147,6 @@ function RepertoireTree({ data, onPractice, onTrainer }: {
   const { t } = useTranslation();
   const { user } = useAuth();
 
-  // Build a path key for each node so we can address it without referencing the object directly.
-  // Path "" means root. Otherwise it's the joined SANs from root.
   const [selectedPath, setSelectedPath] = useState<string>('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set(['']));
 
@@ -131,9 +167,7 @@ function RepertoireTree({ data, onPractice, onTrainer }: {
 
   function onClickNode(node: TreeNode, path: string) {
     setSelectedPath(path);
-    // Toggle expansion for non-leaves
     if (node.children.length > 0) {
-      // Make sure clicking auto-expands (don't just toggle if currently closed)
       setExpanded((prev) => {
         const next = new Set(prev);
         if (next.has(path)) next.delete(path);
@@ -145,71 +179,70 @@ function RepertoireTree({ data, onPractice, onTrainer }: {
 
   if (!data || data.total_games === 0 || !root) {
     return (
-      <div className="card flex flex-col items-center gap-2 p-10 text-center">
-        <Compass className="h-8 w-8 text-chesscom-400" />
-        <div className="text-base font-semibold">
+      <Card padding="empty" centered gap={2}>
+        <Icon name="Compass" size="3xl" tone="muted" />
+        <Text as="div" size="base" weight="semibold">
           {t('openings.empty', { defaultValue: 'No opening data yet' })}
-        </div>
-        <div className="max-w-md text-sm text-chesscom-500">
-          {t('openings.emptyDesc', { defaultValue: 'Import or analyze a few games and your repertoire will branch out here.' })}
-        </div>
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <Link to="/review" className="btn-primary text-sm">
-            {t('review.title')}
-          </Link>
-          <button onClick={onTrainer} className="btn-secondary text-sm">
-            <GraduationCap className="h-4 w-4" /> {t('openings.emptyTrainer')}
-          </button>
-        </div>
-      </div>
+        </Text>
+        <Text as="div" size="sm" tone="muted" maxWidth="md">
+          {t('openings.emptyDesc', {
+            defaultValue: 'Import or analyze a few games and your repertoire will branch out here.',
+          })}
+        </Text>
+        <Stack direction="row" wrap justify="center" gap={2} topMargin="2">
+          <Button to="/review" variant="primary" size="sm">{t('review.title')}</Button>
+          <Button variant="secondary" size="sm" icon="GraduationCap" onClick={onTrainer}>
+            {t('openings.emptyTrainer')}
+          </Button>
+        </Stack>
+      </Card>
     );
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-      {/* Tree pane */}
-      <section className="card overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-chesscom-200 px-4 py-3 dark:border-chesscom-700">
-          <Compass className="h-4 w-4 text-board-dark" />
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
-            {t('openings.tree', { defaultValue: 'Repertoire tree' })}
-          </h2>
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto p-2">
-          <TreeRow
-            node={root}
-            path=""
-            depth={0}
-            expanded={expanded}
-            selectedPath={selectedPath}
-            onToggle={toggle}
-            onSelect={onClickNode}
-            isRoot
-          />
-        </div>
-      </section>
+    <Grid cols="tree" gap={4}>
+      <Section
+        variant="card-kicker"
+        icon="Compass"
+        kickerIconTone="board"
+        title={t('openings.tree', { defaultValue: 'Repertoire tree' })}
+        scrollBody="70vh"
+      >
+        <TreeRow
+          node={root}
+          path=""
+          depth={0}
+          expanded={expanded}
+          selectedPath={selectedPath}
+          onToggle={toggle}
+          onSelect={onClickNode}
+          isRoot
+        />
+      </Section>
 
-      {/* Detail pane */}
-      <aside className="space-y-3">
-        <div className={`board-theme-${user?.profile.board_theme ?? 'green'}`}>
-          <ChessBoard
-            fen={selectedNode?.fen || STARTING_FEN}
-            movable={false}
-            size={undefined}
-          />
-        </div>
+      <Stack as="aside" mode="space" gap={3}>
+        <BoardFrame theme={user?.profile.board_theme}>
+          <ChessBoard fen={selectedNode?.fen || STARTING_FEN} movable={false} size={undefined} />
+        </BoardFrame>
 
         <DetailCard
           node={selectedNode}
           onPractice={() => onPractice(selectedPath ? selectedPath.split('|') : [])}
         />
-      </aside>
-    </div>
+      </Stack>
+    </Grid>
   );
 }
 
 function TreeRow({
-  node, path, depth, expanded, selectedPath, onToggle, onSelect, isRoot = false,
+  node,
+  path,
+  depth,
+  expanded,
+  selectedPath,
+  onToggle,
+  onSelect,
+  isRoot = false,
   parentOpeningName = null,
 }: {
   node: TreeNode;
@@ -226,105 +259,70 @@ function TreeRow({
   const isExpanded = expanded.has(path);
   const hasChildren = node.children.length > 0;
   const isSelected = selectedPath === path;
-  // Show opening_name if it changed from parent (avoid repetition down a line).
   const showName = !isRoot && node.opening_name && node.opening_name !== parentOpeningName;
 
   const total = node.played || 1;
   const score = (node.wins + 0.5 * node.draws) / total;
-  const scoreTone =
-    score >= 0.55
-      ? 'bg-board-dark/15 text-board-dark'
-      : score <= 0.4
-      ? 'bg-mistake/15 text-mistake'
-      : 'bg-chesscom-100 text-chesscom-600 dark:bg-chesscom-700/40 dark:text-chesscom-300';
+  const scoreBadgeTone: BadgeTone =
+    score >= 0.55 ? 'score-good' : score <= 0.4 ? 'score-bad' : 'score-neutral';
 
-  // Heuristic: server caps children to 8. Show "+ N more" hint when there
-  // were likely pruned siblings: when children_total < node.played and there
-  // are exactly 8 children. We can't know the true count from the API, so we
-  // approximate by checking sum-of-children-played vs this node's played.
   const childPlayedSum = node.children.reduce((a, c) => a + c.played, 0);
   const prunedHint = node.children.length >= 8 && childPlayedSum < node.played;
 
   return (
-    <div>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => (hasChildren ? onSelect(node, path) : onSelect(node, path))}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(node, path); } }}
-        className={`group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
-          isSelected
-            ? 'bg-gold-500/15 text-chesscom-900 dark:text-chesscom-100'
-            : 'text-chesscom-700 hover:bg-chesscom-100/60 dark:text-chesscom-200 dark:hover:bg-chesscom-700/40'
-        }`}
-        style={{ paddingLeft: `${8 + depth * 14}px` }}
-      >
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); if (hasChildren) onToggle(path); }}
-          className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-chesscom-400 hover:text-chesscom-700 dark:hover:text-chesscom-200"
-          aria-label={isExpanded ? 'collapse' : 'expand'}
-        >
-          {hasChildren ? (isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />) : null}
-        </button>
-
-        {isRoot ? (
-          <span className="font-semibold text-chesscom-700 dark:text-chesscom-200">
-            {t('openings.startPosition', { defaultValue: 'Start position' })}
-          </span>
-        ) : (
-          <>
-            <span className="font-mono text-[13px] tabular-nums text-chesscom-700 dark:text-chesscom-100">
-              {moveNumberPrefix(node.ply)}{node.san}
-            </span>
-            {node.eco && (
-              <span className="rounded bg-chesscom-100 px-1 py-px font-mono text-[11px] text-chesscom-600 dark:bg-chesscom-900/60 dark:text-chesscom-300">
-                {node.eco}
-              </span>
-            )}
-            {showName && (
-              <span className="truncate text-xs text-chesscom-500">{node.opening_name}</span>
-            )}
-          </>
-        )}
-
-        <span className="ml-auto flex shrink-0 items-center gap-2">
-          <span className="font-mono text-xs tabular-nums text-chesscom-500">{node.played}g</span>
-          <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${scoreTone}`}>
-            {Math.round(score * 100)}%
-          </span>
-        </span>
-      </div>
-
-      {hasChildren && isExpanded && (
-        <div>
-          {node.children.map((child) => {
-            const childPath = path ? `${path}|${child.san}` : child.san;
-            return (
-              <TreeRow
-                key={childPath}
-                node={child}
-                path={childPath}
-                depth={depth + 1}
-                expanded={expanded}
-                selectedPath={selectedPath}
-                onToggle={onToggle}
-                onSelect={onSelect}
-                parentOpeningName={node.opening_name}
-              />
-            );
-          })}
-          {prunedHint && (
-            <div
-              className="text-xs italic text-chesscom-400"
-              style={{ paddingLeft: `${8 + (depth + 1) * 14 + 18}px` }}
-            >
-              {t('openings.moreBranches', { defaultValue: '+ more branches (rare lines hidden)' })}
-            </div>
+    <TreeItemRow
+      depth={depth}
+      selected={isSelected}
+      hasChildren={hasChildren}
+      expanded={isExpanded}
+      onSelect={() => onSelect(node, path)}
+      onToggle={() => onToggle(path)}
+      rightSlot={
+        <>
+          <Text as="span" mono size="xs" tabular tone="muted">{node.played}g</Text>
+          <Badge tone={scoreBadgeTone}>{Math.round(score * 100)}%</Badge>
+        </>
+      }
+      subRows={node.children.map((child) => {
+        const childPath = path ? `${path}|${child.san}` : child.san;
+        return (
+          <TreeRow
+            key={childPath}
+            node={child}
+            path={childPath}
+            depth={depth + 1}
+            expanded={expanded}
+            selectedPath={selectedPath}
+            onToggle={onToggle}
+            onSelect={onSelect}
+            parentOpeningName={node.opening_name}
+          />
+        );
+      })}
+      prunedHint={
+        prunedHint
+          ? t('openings.moreBranches', { defaultValue: '+ more branches (rare lines hidden)' })
+          : undefined
+      }
+    >
+      {isRoot ? (
+        <Text as="span" weight="semibold" tone="secondary">
+          {t('openings.startPosition', { defaultValue: 'Start position' })}
+        </Text>
+      ) : (
+        <>
+          <Text as="span" mono size="13" tabular tone="secondary-bright">
+            {moveNumberPrefix(node.ply)}{node.san}
+          </Text>
+          {node.eco && <Badge tone="eco">{node.eco}</Badge>}
+          {showName && (
+            <Text as="span" size="xs" tone="muted" truncate>
+              {node.opening_name}
+            </Text>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </TreeItemRow>
   );
 }
 
@@ -332,19 +330,15 @@ function DetailCard({ node, onPractice }: { node: TreeNode | null; onPractice: (
   const { t } = useTranslation();
   if (!node) {
     return (
-      <div className="card p-4 text-center text-sm text-chesscom-400">
+      <Card padding="md" emptySubtle>
         {t('openings.selectPrompt', { defaultValue: 'Click a node in the tree to inspect it.' })}
-      </div>
+      </Card>
     );
   }
   const total = node.played || 1;
   const score = (node.wins + 0.5 * node.draws) / total;
-  const scoreTone =
-    score >= 0.55
-      ? 'text-board-dark'
-      : score <= 0.4
-      ? 'text-mistake'
-      : 'text-chesscom-700 dark:text-chesscom-100';
+  const scoreTone: TextTone =
+    score >= 0.55 ? 'board' : score <= 0.4 ? 'mistake' : 'secondary-bright';
 
   const reviewHref = node.opening_name
     ? `/review?q=${encodeURIComponent(node.opening_name)}`
@@ -353,64 +347,64 @@ function DetailCard({ node, onPractice }: { node: TreeNode | null; onPractice: (
     : '/review';
 
   return (
-    <div className="card space-y-3 p-4">
-      <div>
-        <div className="flex items-center gap-2">
-          {node.eco && (
-            <span className="rounded bg-chesscom-100 px-1.5 py-0.5 font-mono text-[11px] text-chesscom-600 dark:bg-chesscom-900/60 dark:text-chesscom-300">
-              {node.eco}
-            </span>
-          )}
-          <div className="truncate text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">
+    <Card padding="md" space={3}>
+      <Stack mode="block">
+        <Stack direction="row" align="center" gap={2}>
+          {node.eco && <Badge tone="eco-md">{node.eco}</Badge>}
+          <Text as="div" size="sm" weight="semibold" tone="primary" truncate>
             {node.opening_name || t('openings.unknownLine', { defaultValue: 'Untheorized line' })}
-          </div>
-        </div>
+          </Text>
+        </Stack>
         {node.ply > 0 && (
-          <div className="mt-1 font-mono text-xs tabular-nums text-chesscom-500">
+          <Text as="div" mono size="xs" tabular tone="muted" topMargin="1">
             {t('openings.afterMove', { defaultValue: 'after {{san}}', san: `${moveNumberPrefix(node.ply)}${node.san}` })}
-          </div>
+          </Text>
         )}
-      </div>
+      </Stack>
 
-      <div className="grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="rounded-md bg-board-dark/10 px-2 py-2">
-          <div className="text-[11px] uppercase tracking-wide text-chesscom-500">{t('openings.wins', { defaultValue: 'Wins' })}</div>
-          <div className="font-mono text-lg font-bold tabular-nums text-board-dark">{node.wins}</div>
-        </div>
-        <div className="rounded-md bg-chesscom-100/60 px-2 py-2 dark:bg-chesscom-700/40">
-          <div className="text-[11px] uppercase tracking-wide text-chesscom-500">{t('openings.draws', { defaultValue: 'Draws' })}</div>
-          <div className="font-mono text-lg font-bold tabular-nums text-chesscom-700 dark:text-chesscom-200">{node.draws}</div>
-        </div>
-        <div className="rounded-md bg-mistake/10 px-2 py-2">
-          <div className="text-[11px] uppercase tracking-wide text-chesscom-500">{t('openings.losses', { defaultValue: 'Losses' })}</div>
-          <div className="font-mono text-lg font-bold tabular-nums text-mistake">{node.losses}</div>
-        </div>
-      </div>
+      <Grid cols={3} gap={2} textAlign="center" textSize="xs">
+        <GridCell padding="stat-box" boxTone="board">
+          <Text as="div" size="11" uppercase tracking="wide" tone="muted">
+            {t('openings.wins', { defaultValue: 'Wins' })}
+          </Text>
+          <Text as="div" mono size="lg" weight="bold" tabular tone="board">{node.wins}</Text>
+        </GridCell>
+        <GridCell padding="stat-box" boxTone="neutral">
+          <Text as="div" size="11" uppercase tracking="wide" tone="muted">
+            {t('openings.draws', { defaultValue: 'Draws' })}
+          </Text>
+          <Text as="div" mono size="lg" weight="bold" tabular tone="secondary">{node.draws}</Text>
+        </GridCell>
+        <GridCell padding="stat-box" boxTone="mistake">
+          <Text as="div" size="11" uppercase tracking="wide" tone="muted">
+            {t('openings.losses', { defaultValue: 'Losses' })}
+          </Text>
+          <Text as="div" mono size="lg" weight="bold" tabular tone="mistake">{node.losses}</Text>
+        </GridCell>
+      </Grid>
 
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-chesscom-500">{t('openings.score', { defaultValue: 'Score' })}</span>
-        <span className={`font-mono tabular-nums ${scoreTone}`}>{Math.round(score * 100)}%</span>
-      </div>
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-chesscom-500">{t('openings.avgAccuracy', { defaultValue: 'Avg accuracy' })}</span>
-        <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-100">
+      <Stack direction="row" align="center" justify="between" textSize="xs">
+        <Text as="span" tone="muted">{t('openings.score', { defaultValue: 'Score' })}</Text>
+        <Text as="span" mono tabular tone={scoreTone}>{Math.round(score * 100)}%</Text>
+      </Stack>
+      <Stack direction="row" align="center" justify="between" textSize="xs">
+        <Text as="span" tone="muted">{t('openings.avgAccuracy', { defaultValue: 'Avg accuracy' })}</Text>
+        <Text as="span" mono tabular tone="secondary-bright">
           {node.avg_accuracy != null ? `${node.avg_accuracy.toFixed(1)}%` : '—'}
-        </span>
-      </div>
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-chesscom-500">{t('openings.played', { defaultValue: 'Played' })}</span>
-        <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-100">{node.played}</span>
-      </div>
+        </Text>
+      </Stack>
+      <Stack direction="row" align="center" justify="between" textSize="xs">
+        <Text as="span" tone="muted">{t('openings.played', { defaultValue: 'Played' })}</Text>
+        <Text as="span" mono tabular tone="secondary-bright">{node.played}</Text>
+      </Stack>
 
-      <button onClick={onPractice} className="btn-primary w-full text-sm">
-        <GraduationCap className="h-4 w-4" />
+      <Button variant="primary" fullWidth size="sm" icon="GraduationCap" onClick={onPractice}>
         {t('openings.practiceLine')}
-      </button>
-      <Link to={reviewHref} className="btn-secondary w-full text-sm">
-        <Target className="h-4 w-4" />
+      </Button>
+      <Button to={reviewHref} variant="secondary" fullWidth size="sm" icon="Target">
         {t('openings.trainCta', { defaultValue: 'Train these →' })}
-      </Link>
-    </div>
+      </Button>
+    </Card>
   );
 }
 
@@ -427,19 +421,18 @@ function findNodeByPath(root: TreeNode, path: string): TreeNode | null {
 
 function moveNumberPrefix(ply: number): string {
   if (ply <= 0) return '';
-  // ply 1 -> "1." (white), ply 2 -> "1...", ply 3 -> "2.", etc.
   const move = Math.ceil(ply / 2);
   return ply % 2 === 1 ? `${move}.` : `${move}…`;
 }
 
 function Skeleton() {
   return (
-    <div className="grid animate-pulse gap-4 lg:grid-cols-[1.4fr_1fr]">
-      <div className="h-[60vh] rounded-xl bg-chesscom-200 dark:bg-chesscom-700" />
-      <div className="space-y-3">
-        <div className="aspect-square rounded-xl bg-chesscom-200 dark:bg-chesscom-700" />
-        <div className="h-40 rounded-xl bg-chesscom-200 dark:bg-chesscom-700" />
-      </div>
-    </div>
+    <Grid cols="tree" gap={4} pulse>
+      <SkeletonBlock height="60vh" rounded="xl" />
+      <Stack mode="space" gap={3}>
+        <SkeletonBlock height="square" rounded="xl" />
+        <SkeletonBlock height="40" rounded="xl" />
+      </Stack>
+    </Grid>
   );
 }
