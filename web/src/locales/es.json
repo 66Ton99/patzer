@@ -878,5 +878,10 @@
     "thanks": "¡Gracias por la estrella!",
     "starTitle": "Dale una estrella a Patzer en GitHub — es el único agradecimiento que el proyecto pide",
     "changelogCta": "Patzer es gratuito y lo alojas tú."
+  },
+  "help": {
+    "nav": "Ayuda",
+    "title": "Ayuda",
+    "subtitle": "Respuestas a preguntas frecuentes sobre el autoalojamiento, la revisión de partidas y el entrenador de IA."
   }
 }

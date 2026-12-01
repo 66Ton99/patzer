@@ -1413,5 +1413,10 @@
       "title": "Sternensammler",
       "description": "100 Sterne im Lernbereich gesammelt."
     }
+  },
+  "help": {
+    "nav": "Hilfe",
+    "title": "Hilfe",
+    "subtitle": "Antworten auf häufige Fragen zu Self-Hosting, Partieanalyse und dem KI-Coach."
   }
 }

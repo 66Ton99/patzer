@@ -151,7 +151,10 @@ it `<code>` below. Spanish (`es`, PR #17) is a complete worked example to diff a
    it (keep the keys and the `{{side}}` token) and add the file to `TEXTS` in `web/src/learn/content.ts`.
    Until then the Learn section reads English. `web/src/locales/locales.test.ts` shows how to pin a
    language's lesson texts to full parity with English.
-6. **Database default.** The `profiles.language` column is a free-form `TEXT NOT NULL DEFAULT 'en'` (see `server/src/db.ts`), so no migration is needed — existing users keep their language.
+6. **Help page.** Copy `web/src/content/help/en.mdx` to `web/src/content/help/<code>.mdx`, translate the
+   prose (keep links and code spans intact) and add `<code>: () => import('../content/help/<code>.mdx')`
+   to `HELP` in `web/src/pages/Help.tsx`. Until then `/help` falls back to English.
+7. **Database default.** The `profiles.language` column is a free-form `TEXT NOT NULL DEFAULT 'en'` (see `server/src/db.ts`), so no migration is needed — existing users keep their language.
 
 To test locally: `npm run dev`, switch to your language in *Settings*, play a couple of moves with the coach on, and confirm the coach output stays in your language across kid / beginner / intermediate / advanced audience tiers.
 

@@ -1413,5 +1413,10 @@
       "title": "Star Collector",
       "description": "Collected 100 stars in Learn."
     }
+  },
+  "help": {
+    "nav": "Help",
+    "title": "Help",
+    "subtitle": "Answers to common questions about self-hosting, Game Review, and the AI Coach."
   }
 }

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Menu, X, Home, Swords, BookOpen, BarChart3, Target, GraduationCap,
@@ -379,6 +379,10 @@ export function AppLayoutTemplate({
             </button>
           )}
           {version && <span aria-hidden="true">·</span>}
+          <Link to="/help" className="hover:text-chesscom-700 dark:hover:text-chesscom-200">
+            {t('help.nav')}
+          </Link>
+          <span aria-hidden="true">·</span>
           <GitHubStar />
         </div>
       </footer>

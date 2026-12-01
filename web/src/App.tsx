@@ -12,6 +12,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import Home from './pages/Home';
+import Help from './pages/Help';
 import SettingsPage from './pages/Settings';
 import Play from './pages/Play';
 import Review from './pages/Review';
@@ -194,6 +195,7 @@ export default function App() {
           <Route path="/players" element={<Players />} />
           <Route path="/players/:id" element={<PlayerProfile />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/help" element={<Help />} />
           {user.role === 'admin' && <Route path="/admin/users" element={<AdminUsers />} />}
           {user.role === 'admin' && <Route path="/admin/system" element={<AdminSystem />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

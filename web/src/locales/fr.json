@@ -1413,5 +1413,10 @@
       "title": "Collectionneur d'étoiles",
       "description": "Récolter 100 étoiles dans Apprendre."
     }
+  },
+  "help": {
+    "nav": "Aide",
+    "title": "Aide",
+    "subtitle": "Réponses aux questions fréquentes sur l'auto-hébergement, le bilan de partie et le coach IA."
   }
 }
