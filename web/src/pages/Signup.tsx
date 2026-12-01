@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { UserPlus, MailCheck, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
 import { useAuthConfig } from '../lib/useAuthConfig';
 import { humanizeError } from '../lib/errors';
 import AuthShell from '../components/AuthShell';
 import { isLanguage, normalizeLanguage } from '../lib/languages';
+import { AuthStatus, Button, ErrorBanner, Field, Form, Stack, Text } from '../components/ui';
 
 type InviteProblem = 'invalid' | 'revoked' | 'expired' | 'used_up';
-type InviteCheck = { state: 'checking' } | { state: 'valid' } | { state: 'invalid'; reason: InviteProblem };
+type InviteCheck =
+  | { state: 'checking' }
+  | { state: 'valid' }
+  | { state: 'invalid'; reason: InviteProblem };
 
 const INVITE_PROBLEM_KEYS: Record<InviteProblem, string> = {
   invalid: 'auth.errInviteInvalid',
@@ -47,21 +50,34 @@ export default function Signup() {
   // Check the code as soon as it is complete — straight away when it came in
   // the link — so a dead invite is reported before anyone fills in the form.
   useEffect(() => {
-    if (code.length !== CODE_LENGTH) { setCheck(null); return; }
+    if (code.length !== CODE_LENGTH) {
+      setCheck(null);
+      return;
+    }
     let alive = true;
     setCheck({ state: 'checking' });
-    api.get<{ valid: boolean; reason?: InviteProblem; language?: string | null }>(`/api/auth/invite?code=${code}`)
+    api
+      .get<{ valid: boolean; reason?: InviteProblem; language?: string | null }>(`/api/auth/invite?code=${code}`)
       .then((r) => {
         if (!alive) return;
-        if (!r.valid) { setCheck({ state: 'invalid', reason: r.reason ?? 'invalid' }); return; }
+        if (!r.valid) {
+          setCheck({ state: 'invalid', reason: r.reason ?? 'invalid' });
+          return;
+        }
         setCheck({ state: 'valid' });
         // The account will be created in the invite's language; show the
         // page in it too, so a Spanish class link reads Spanish from here on.
-        if (isLanguage(r.language) && normalizeLanguage(i18n.language) !== r.language) void i18n.changeLanguage(r.language);
+        if (isLanguage(r.language) && normalizeLanguage(i18n.language) !== r.language) {
+          void i18n.changeLanguage(r.language);
+        }
       })
       // The server checks again on submit; a failed probe just shows nothing.
-      .catch(() => { if (alive) setCheck(null); });
-    return () => { alive = false; };
+      .catch(() => {
+        if (alive) setCheck(null);
+      });
+    return () => {
+      alive = false;
+    };
   }, [code, i18n]);
 
   const inviteOk = !inviteOnly || (code.length === CODE_LENGTH && check?.state !== 'invalid');
@@ -78,7 +94,8 @@ export default function Signup() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
       const res = await api.post<{ user?: unknown; verification_required?: boolean }>('/api/auth/register', {
         ...form,
@@ -105,8 +122,10 @@ export default function Signup() {
   if (loaded && !config.signup_enabled) {
     return (
       <AuthShell title={t('auth.signupTitle')}>
-        <p className="text-sm text-ink-500">{t('auth.signupDisabledNotice')}</p>
-        <Link to="/login" className="btn-secondary w-full justify-center">{t('auth.backToLogin')}</Link>
+        <Text size="sm" tone="ink-500">{t('auth.signupDisabledNotice')}</Text>
+        <Button to="/login" variant="secondary" fullWidth justify="center">
+          {t('auth.backToLogin')}
+        </Button>
       </AuthShell>
     );
   }
@@ -114,68 +133,93 @@ export default function Signup() {
   if (done) {
     return (
       <AuthShell title={t('auth.checkInboxTitle')}>
-        <div className="flex flex-col items-center gap-3 py-2 text-center">
-          <MailCheck className="h-10 w-10 text-accent-600" />
-          <p className="text-sm text-ink-600 dark:text-ink-300">{t('auth.checkInboxBody', { email: form.email })}</p>
-        </div>
-        <Link to="/login" className="btn-secondary w-full justify-center">{t('auth.backToLogin')}</Link>
+        <AuthStatus icon="MailCheck">{t('auth.checkInboxBody', { email: form.email })}</AuthStatus>
+        <Button to="/login" variant="secondary" fullWidth justify="center">
+          {t('auth.backToLogin')}
+        </Button>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell title={t('auth.signupTitle')} subtitle={inviteOnly ? t('auth.signupSubtitleInvite') : t('auth.signupSubtitle')}>
-      <form onSubmit={submit} className="space-y-3">
+      <Form onSubmit={submit}>
         {showInvite && (
-          <div>
-            <label className="label mb-1 block" htmlFor="invite-code">{t('auth.inviteCode')}</label>
-            <input
-              id="invite-code" className="input font-mono uppercase tracking-wider" autoComplete="off" spellCheck={false}
-              placeholder="ABCD-EFGH-JKLM" autoFocus={!linkCode} value={invite} onChange={(e) => setInvite(e.target.value)}
-            />
-            {check?.state === 'checking' && <p className="mt-1 text-xs text-ink-400">{t('auth.inviteChecking')}</p>}
-            {check?.state === 'valid' && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-accent-600">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> {t('auth.inviteValid')}
-              </p>
-            )}
-            {check?.state === 'invalid' && (
-              <p role="alert" className="mt-1 flex items-start gap-1 text-xs text-bad">
-                <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
-                <span>{inviteOnly ? t(INVITE_PROBLEM_KEYS[check.reason]) : t('auth.inviteOpenFallback')}</span>
-              </p>
-            )}
-          </div>
+          <Field
+            id="invite-code"
+            label={t('auth.inviteCode')}
+            mono
+            uppercase
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="ABCD-EFGH-JKLM"
+            autoFocus={!linkCode}
+            value={invite}
+            onChange={(e) => setInvite(e.target.value)}
+            help={
+              check?.state === 'checking'
+                ? t('auth.inviteChecking')
+                : check?.state === 'valid'
+                ? t('auth.inviteValid')
+                : undefined
+            }
+            helpTone={check?.state === 'valid' ? 'accent' : 'muted'}
+            helpIcon={check?.state === 'valid' ? 'CheckCircle2' : undefined}
+            error={
+              check?.state === 'invalid'
+                ? inviteOnly
+                  ? t(INVITE_PROBLEM_KEYS[check.reason])
+                  : t('auth.inviteOpenFallback')
+                : undefined
+            }
+            errorIcon={check?.state === 'invalid' ? 'AlertCircle' : undefined}
+          />
         )}
-        <div>
-          <label className="label mb-1 block">{t('common.username')}</label>
-          <input className="input" autoComplete="username" autoFocus={!showInvite || !!linkCode} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
-        </div>
-        <div>
-          <label className="label mb-1 block">{t('common.displayName')}</label>
-          <input className="input" value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
-        </div>
-        <div>
-          <label className="label mb-1 block">
-            {t('common.email')} <span className="text-ink-400">{config.email_enabled ? t('auth.emailRecommended') : t('common.optional')}</span>
-          </label>
-          <input className="input" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          {config.email_enabled && <p className="mt-1 text-xs text-ink-400">{t('auth.emailWhy')}</p>}
-        </div>
-        <div>
-          <label className="label mb-1 block">{t('common.password')}</label>
-          <input className="input" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          <p className={`mt-1 text-xs ${form.password.length > 0 && form.password.length < 10 ? 'text-bad' : 'text-ink-400'}`}>{t('auth.passwordHint')}</p>
-        </div>
-        {error && <div role="alert" className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
-        <button type="submit" disabled={!canSubmit} className="btn-primary w-full">
-          <UserPlus className="h-4 w-4" />
+        <Field
+          label={t('common.username')}
+          autoComplete="username"
+          autoFocus={!showInvite || !!linkCode}
+          value={form.username}
+          onChange={(e) => setForm({ ...form, username: e.target.value })}
+        />
+        <Field
+          label={t('common.displayName')}
+          value={form.display_name}
+          onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+        />
+        <Field
+          label={
+            <>
+              {t('common.email')}{' '}
+              <Text as="span" tone="ink-400">
+                {config.email_enabled ? t('auth.emailRecommended') : t('common.optional')}
+              </Text>
+            </>
+          }
+          type="email"
+          autoComplete="email"
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          help={config.email_enabled ? t('auth.emailWhy') : undefined}
+        />
+        <Field
+          label={t('common.password')}
+          type="password"
+          autoComplete="new-password"
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          help={t('auth.passwordHint')}
+          helpTone={form.password.length > 0 && form.password.length < 10 ? 'bad' : 'muted'}
+        />
+        {error && <ErrorBanner role="alert">{error}</ErrorBanner>}
+        <Button type="submit" variant="primary" fullWidth disabled={!canSubmit} icon="UserPlus">
           {busy ? t('auth.creating') : t('auth.createAccount')}
-        </button>
-        <div className="pt-1 text-center text-sm text-ink-500">
-          {t('auth.haveAccount')} <Link to="/login" className="font-medium text-accent-600 hover:underline">{t('login.submit')}</Link>
-        </div>
-      </form>
+        </Button>
+        <Stack mode="block" padTop="1" textAlign="center" textSize="sm" tone="ink-500">
+          {t('auth.haveAccount')}{' '}
+          <Button to="/login" variant="link-accent">{t('login.submit')}</Button>
+        </Stack>
+      </Form>
     </AuthShell>
   );
 }

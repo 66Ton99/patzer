@@ -92,13 +92,17 @@ module.exports = [
   // and is NEVER removed from this list.
   {
     files: [
+      'web/src/pages/ForgotPassword.tsx',
       'web/src/pages/GameAnalyzer.tsx',
       'web/src/pages/Lab.tsx',
       'web/src/pages/Plan.tsx',
       'web/src/pages/Play.tsx',
       'web/src/pages/PlayerProfile.tsx',
       'web/src/pages/Players.tsx',
+      'web/src/pages/ResetPassword.tsx',
       'web/src/pages/Settings.tsx',
+      'web/src/pages/Signup.tsx',
+      'web/src/pages/VerifyEmail.tsx',
       'web/src/pages/admin/Invites.tsx',
       'web/src/pages/admin/System.tsx',
       'web/src/pages/admin/Users.tsx',

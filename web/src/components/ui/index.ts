@@ -30,6 +30,7 @@ export {
   type SelectOption,
 } from './Field';
 export {
+  AuthStatus,
   CheckboxField,
   Form,
   LoadingBox,
@@ -37,6 +38,7 @@ export {
   StatusLine,
   StickyBar,
   ToggleRow,
+  type AuthStatusProps,
   type CheckboxFieldProps,
   type FormProps,
   type LoadingBoxProps,

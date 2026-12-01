@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, Loader2, Mail, MailCheck } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import AuthShell from '../components/AuthShell';
+import { AuthStatus, Button, Field, Form, Stack } from '../components/ui';
 
 // Two modes in one page:
 //  • with ?token=...  → confirm the email immediately (link clicked from inbox)
@@ -19,37 +19,39 @@ export default function VerifyEmail() {
   useEffect(() => {
     if (!token) return;
     let alive = true;
-    api.post('/api/auth/verify', { token })
-      .then(() => { if (alive) setState('ok'); })
-      .catch(() => { if (alive) setState('fail'); });
-    return () => { alive = false; };
+    api
+      .post('/api/auth/verify', { token })
+      .then(() => {
+        if (alive) setState('ok');
+      })
+      .catch(() => {
+        if (alive) setState('fail');
+      });
+    return () => {
+      alive = false;
+    };
   }, [token]);
 
   if (token) {
     return (
       <AuthShell title={t('auth.verifyTitle')}>
         {state === 'verifying' && (
-          <div className="flex flex-col items-center gap-3 py-4 text-ink-500">
-            <Loader2 className="h-8 w-8 animate-spin" />
-            <p className="text-sm">{t('auth.verifying')}</p>
-          </div>
+          <AuthStatus variant="verifying">{t('auth.verifying')}</AuthStatus>
         )}
         {state === 'ok' && (
           <>
-            <div className="flex flex-col items-center gap-3 py-2 text-center">
-              <CheckCircle2 className="h-10 w-10 text-accent-600" />
-              <p className="text-sm text-ink-600 dark:text-ink-300">{t('auth.verifyOk')}</p>
-            </div>
-            <Link to="/login" className="btn-primary w-full justify-center">{t('login.submit')}</Link>
+            <AuthStatus icon="CheckCircle2">{t('auth.verifyOk')}</AuthStatus>
+            <Button to="/login" variant="primary" fullWidth justify="center">
+              {t('login.submit')}
+            </Button>
           </>
         )}
         {state === 'fail' && (
           <>
-            <div className="flex flex-col items-center gap-3 py-2 text-center">
-              <AlertCircle className="h-10 w-10 text-bad" />
-              <p className="text-sm text-ink-600 dark:text-ink-300">{t('auth.verifyFail')}</p>
-            </div>
-            <Link to="/verify-email" className="btn-secondary w-full justify-center">{t('auth.resendVerification')}</Link>
+            <AuthStatus icon="AlertCircle" tone="bad">{t('auth.verifyFail')}</AuthStatus>
+            <Button to="/verify-email" variant="secondary" fullWidth justify="center">
+              {t('auth.resendVerification')}
+            </Button>
           </>
         )}
       </AuthShell>
@@ -73,37 +75,42 @@ function ResendForm() {
     try {
       // Generic confirmation regardless of result (no account enumeration).
       await api.post('/api/auth/resend-verification', { email: email.trim() });
-    } catch { /* still show the generic confirmation */ }
-    setSent(true); setBusy(false);
+    } catch {
+      /* still show the generic confirmation */
+    }
+    setSent(true);
+    setBusy(false);
   }
 
   if (sent) {
     return (
       <AuthShell title={t('auth.resendSentTitle')}>
-        <div className="flex flex-col items-center gap-3 py-2 text-center">
-          <MailCheck className="h-10 w-10 text-accent-600" />
-          <p className="text-sm text-ink-600 dark:text-ink-300">{t('auth.resendSentBody')}</p>
-        </div>
-        <Link to="/login" className="btn-secondary w-full justify-center">{t('auth.backToLogin')}</Link>
+        <AuthStatus icon="MailCheck">{t('auth.resendSentBody')}</AuthStatus>
+        <Button to="/login" variant="secondary" fullWidth justify="center">
+          {t('auth.backToLogin')}
+        </Button>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell title={t('auth.resendTitle')} subtitle={t('auth.resendSubtitle')}>
-      <form onSubmit={submit} className="space-y-3">
-        <div>
-          <label className="label mb-1 block">{t('common.email')}</label>
-          <input className="input" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <button type="submit" disabled={!valid || busy} className="btn-primary w-full">
-          <Mail className="h-4 w-4" />
+      <Form onSubmit={submit}>
+        <Field
+          label={t('common.email')}
+          type="email"
+          autoComplete="email"
+          autoFocus
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Button type="submit" variant="primary" fullWidth disabled={!valid || busy} icon="Mail">
           {busy ? t('auth.sending') : t('auth.resendVerification')}
-        </button>
-        <div className="pt-1 text-center text-sm">
-          <Link to="/login" className="text-ink-500 hover:underline">{t('auth.backToLogin')}</Link>
-        </div>
-      </form>
+        </Button>
+        <Stack mode="block" padTop="1" textAlign="center" textSize="sm">
+          <Button to="/login" variant="link-muted">{t('auth.backToLogin')}</Button>
+        </Stack>
+      </Form>
     </AuthShell>
   );
 }

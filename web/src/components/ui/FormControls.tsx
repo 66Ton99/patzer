@@ -189,3 +189,33 @@ export interface StickyBarProps {
 export function StickyBar({ children }: StickyBarProps) {
   return <div className="sticky bottom-4 z-10 flex justify-end">{children}</div>;
 }
+
+export interface AuthStatusProps {
+  variant?: 'result' | 'verifying';
+  icon?: string;
+  tone?: 'accent' | 'bad';
+  children: ReactNode;
+  className?: never;
+}
+
+export function AuthStatus({
+  variant = 'result',
+  icon = 'CheckCircle2',
+  tone = 'accent',
+  children,
+}: AuthStatusProps) {
+  if (variant === 'verifying') {
+    return (
+      <div className="flex flex-col items-center gap-3 py-4 text-ink-500">
+        <Icon name="Loader2" size="3xl" spin />
+        <p className="text-sm">{children}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center gap-3 py-2 text-center">
+      <Icon name={icon} size="4xl" tone={tone} />
+      <p className="text-sm text-ink-600 dark:text-ink-300">{children}</p>
+    </div>
+  );
+}
