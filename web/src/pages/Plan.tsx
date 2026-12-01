@@ -3,15 +3,25 @@
 // rep, etc.). The user can regenerate to refresh the active set.
 
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { goalText } from '../lib/goalText';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Icons from 'lucide-react';
+import { goalText } from '../lib/goalText';
+import { api } from '../api';
 import {
-  ListChecks, RefreshCw, Sparkles, Check, ChevronDown, ChevronRight, ArrowRight,
-  Target as TargetFallback,
-} from 'lucide-react';
+  Button,
+  Card,
+  Grid,
+  Heading,
+  Icon,
+  IconBox,
+  Page,
+  ProgressBar,
+  Section,
+  SectionHeaderInline,
+  SkeletonBlock,
+  Stack,
+  Text,
+} from '../components/ui';
 
 type GoalKind = 'puzzles_solve' | 'opening_play' | 'review_games' | 'accuracy' | 'win_streak';
 type GoalStatus = 'active' | 'completed' | 'expired';
@@ -30,14 +40,12 @@ interface PlanGoal {
   metadata: Record<string, unknown> | null;
 }
 
-import { api } from '../api';
-
 const CTA_HREF: Record<GoalKind, { href: string; label: string }> = {
   puzzles_solve: { href: '/train', label: 'Train' },
-  opening_play:  { href: '/play',  label: 'Play' },
-  review_games:  { href: '/review', label: 'Review' },
-  accuracy:      { href: '/play',  label: 'Play' },
-  win_streak:    { href: '/play',  label: 'Play' },
+  opening_play: { href: '/play', label: 'Play' },
+  review_games: { href: '/review', label: 'Review' },
+  accuracy: { href: '/play', label: 'Play' },
+  win_streak: { href: '/play', label: 'Play' },
 };
 
 export default function Plan() {
@@ -52,7 +60,9 @@ export default function Plan() {
 
   const regen = useMutation({
     mutationFn: () => api.post<{ goals: PlanGoal[] }>('/api/plan/regenerate'),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['plan'] }); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['plan'] });
+    },
   });
 
   const groups = useMemo(() => {
@@ -67,173 +77,167 @@ export default function Plan() {
 
   if (isLoading) return <Skeleton />;
 
-  const total = (data?.goals?.length ?? 0);
+  const total = data?.goals?.length ?? 0;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="page-h1 flex items-center gap-2">
-            <ListChecks className="h-6 w-6 text-board-dark" />
-            {t('plan.title', { defaultValue: 'Improvement plan' })}
-          </h1>
-          <p className="page-sub">
-            {t('plan.subtitle', { defaultValue: 'A focused set of weekly goals based on your recent play.' })}
-          </p>
-        </div>
-        <button
+    <Page
+      width="5xl"
+      gap={5}
+      title={t('plan.title', { defaultValue: 'Improvement plan' })}
+      titleIcon="ListChecks"
+      titleIconTone="board"
+      subtitle={t('plan.subtitle', { defaultValue: 'A focused set of weekly goals based on your recent play.' })}
+      actions={
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => regen.mutate()}
           disabled={regen.isPending}
-          className="btn-secondary text-sm"
+          icon="RefreshCw"
+          iconSpin={regen.isPending}
         >
-          <RefreshCw className={`h-4 w-4 ${regen.isPending ? 'animate-spin' : ''}`} />
           {regen.isPending
             ? t('plan.regenerating', { defaultValue: 'Regenerating…' })
             : t('plan.regenerate', { defaultValue: 'Regenerate' })}
-        </button>
-      </header>
-
+        </Button>
+      }
+    >
       {total === 0 ? (
-        <div className="card flex flex-col items-center gap-3 p-10 text-center">
-          <Sparkles className="h-8 w-8 text-gold-500" />
-          <div className="text-base font-semibold">
+        <Card padding="empty" centered gap={3}>
+          <Icon name="Sparkles" size="3xl" tone="gold" />
+          <Text as="div" size="base" weight="semibold">
             {t('plan.empty', { defaultValue: 'No goals yet — generate your first plan.' })}
-          </div>
-          <p className="max-w-md text-sm text-chesscom-500">
-            {t('plan.emptyDesc', { defaultValue: 'Your plan refreshes weekly with focused targets drawn from what you actually need to improve.' })}
-          </p>
-          <button onClick={() => regen.mutate()} disabled={regen.isPending} className="btn-primary mt-2 text-sm">
-            <Sparkles className="h-4 w-4" />
+          </Text>
+          <Text size="sm" tone="muted" maxWidth="md">
+            {t('plan.emptyDesc', {
+              defaultValue: 'Your plan refreshes weekly with focused targets drawn from what you actually need to improve.',
+            })}
+          </Text>
+          <Button
+            variant="primary"
+            size="sm"
+            topMargin={2}
+            onClick={() => regen.mutate()}
+            disabled={regen.isPending}
+            icon="Sparkles"
+          >
             {t('plan.generate', { defaultValue: 'Generate plan' })}
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <>
           {groups.active.length > 0 && (
-            <section className="space-y-3">
-              <SectionHeader
-                label={t('plan.activeGroup', { defaultValue: 'Active' })}
-                count={groups.active.length}
-              />
-              <div className="grid gap-3 md:grid-cols-2">
-                {groups.active.map((g) => <GoalCard key={g.id} goal={g} />)}
-              </div>
-            </section>
+            <Section
+              variant="plain"
+              gap={3}
+              title={t('plan.activeGroup', { defaultValue: 'Active' })}
+              count={groups.active.length}
+            >
+              <Grid cols="1-md-2" gap={3}>
+                {groups.active.map((g) => (
+                  <GoalCard key={g.id} goal={g} />
+                ))}
+              </Grid>
+            </Section>
           )}
 
           {groups.completed.length > 0 && (
-            <section className="space-y-3">
-              <SectionHeader
-                label={t('plan.completedGroup', { defaultValue: 'Completed this week' })}
-                count={groups.completed.length}
-                tone="board-dark"
-              />
-              <div className="grid gap-3 md:grid-cols-2">
-                {groups.completed.map((g) => <GoalCard key={g.id} goal={g} />)}
-              </div>
-            </section>
+            <Section
+              variant="plain"
+              gap={3}
+              title={t('plan.completedGroup', { defaultValue: 'Completed this week' })}
+              titleTone="board"
+              count={groups.completed.length}
+            >
+              <Grid cols="1-md-2" gap={3}>
+                {groups.completed.map((g) => (
+                  <GoalCard key={g.id} goal={g} />
+                ))}
+              </Grid>
+            </Section>
           )}
 
           {groups.expired.length > 0 && (
-            <section className="space-y-3">
-              <button
-                onClick={() => setExpiredOpen((v) => !v)}
-                className="flex w-full items-center gap-2 text-left"
-              >
-                {expiredOpen ? <ChevronDown className="h-3.5 w-3.5 text-chesscom-400" /> : <ChevronRight className="h-3.5 w-3.5 text-chesscom-400" />}
-                <SectionHeader
+            <Section variant="plain" gap={3}>
+              <Button variant="bare-row" onClick={() => setExpiredOpen((v) => !v)}>
+                <Icon name={expiredOpen ? 'ChevronDown' : 'ChevronRight'} size="sm" tone="muted" />
+                <SectionHeaderInline
                   label={t('plan.expiredGroup', { defaultValue: 'Expired' })}
                   count={groups.expired.length}
-                  tone="chesscom-400"
+                  tone="subtle"
                 />
-              </button>
+              </Button>
               {expiredOpen && (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {groups.expired.map((g) => <GoalCard key={g.id} goal={g} />)}
-                </div>
+                <Grid cols="1-md-2" gap={3}>
+                  {groups.expired.map((g) => (
+                    <GoalCard key={g.id} goal={g} />
+                  ))}
+                </Grid>
               )}
-            </section>
+            </Section>
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function SectionHeader({ label, count, tone = 'chesscom-500' }: { label: string; count: number; tone?: string }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <h2 className={`text-xs font-semibold uppercase tracking-wider text-${tone}`}>{label}</h2>
-      <span className="text-[11px] text-chesscom-400">{count}</span>
-    </div>
+    </Page>
   );
 }
 
 function GoalCard({ goal }: { goal: PlanGoal }) {
   const { t } = useTranslation();
-  const Icon = resolveIcon(goal.icon);
   const text = goalText(t, goal);
 
   const pct = progressPct(goal);
   const completed = goal.status === 'completed';
   const expired = goal.status === 'expired';
-
-  // Status-driven tones
-  const borderTone = completed
-    ? 'border-gold-500/60'
-    : expired
-    ? 'border-chesscom-300 dark:border-chesscom-700 opacity-70'
-    : 'border-chesscom-200 dark:border-chesscom-700';
-  const accentBg = completed
-    ? 'bg-gold-500/15 text-gold-600'
-    : expired
-    ? 'bg-chesscom-100 text-chesscom-400 dark:bg-chesscom-700/40 dark:text-chesscom-300'
-    : 'bg-board-dark/15 text-board-dark';
-
   const days = daysRemaining(goal.completes_at);
   const cta = CTA_HREF[goal.kind];
 
   return (
-    <div className={`card relative overflow-hidden p-4 ${borderTone}`}>
-      {completed && (
-        <div className="pointer-events-none absolute -right-6 -top-6 text-gold-500/15">
-          <Sparkles className="h-24 w-24" />
-        </div>
-      )}
-      <div className="flex items-start gap-3">
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accentBg}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">
+    <Card
+      padding="md"
+      relative
+      overflow="hidden"
+      tone={completed ? 'completed' : expired ? 'expired' : 'active'}
+      watermarkIcon={completed ? 'Sparkles' : undefined}
+    >
+      <Stack direction="row" align="start" gap={3}>
+        <IconBox
+          icon={goal.icon}
+          fallback="Target"
+          tone={completed ? 'gold' : expired ? 'expired' : 'board'}
+          boxSize="10"
+          iconSize="lg"
+          rounded="xl"
+        />
+        <Stack mode="block" minW0 flex1>
+          <Stack direction="row" align="start" justify="between" gap={2}>
+            <Heading level={3} size="sm" tone="primary" truncate>
               {text.title}
-            </h3>
-            {completed && <Check className="h-4 w-4 shrink-0 text-gold-600" />}
-          </div>
-          <p className="mt-0.5 text-xs text-chesscom-500">{text.description}</p>
-        </div>
-      </div>
+            </Heading>
+            {completed && <Icon name="Check" size="md" tone="gold-600" shrink />}
+          </Stack>
+          <Text size="xs" tone="muted" topMargin="0.5">
+            {text.description}
+          </Text>
+        </Stack>
+      </Stack>
 
-      <div className="mt-3 space-y-1.5">
-        <div className="flex items-baseline justify-between text-xs">
-          <span className="text-chesscom-500">
+      <Stack mode="space" gap={1.5} topMargin="3">
+        <Stack direction="row" align="baseline" justify="between" textSize="xs">
+          <Text as="span" tone="muted">
             {t('plan.progress', { defaultValue: 'Progress' })}
-          </span>
-          <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-200">
+          </Text>
+          <Text as="span" mono tabular tone="secondary">
             {goal.progress} / {goal.target}
-          </span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-chesscom-100 dark:bg-chesscom-900">
-          <div
-            className={`h-full transition-all ${
-              completed ? 'bg-gold-500' : expired ? 'bg-chesscom-400' : 'bg-board-dark'
-            }`}
-            style={{ width: `${Math.min(100, pct)}%` }}
-          />
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-chesscom-400">
-          <span>
+          </Text>
+        </Stack>
+        <ProgressBar
+          value={pct}
+          tone={completed ? 'gold' : expired ? 'muted' : 'board'}
+          animated
+        />
+        <Stack direction="row" align="center" justify="between" textSize="11" tone="subtle">
+          <Text as="span">
             {expired
               ? t('plan.expired', { defaultValue: 'Expired' })
               : completed
@@ -241,31 +245,27 @@ function GoalCard({ goal }: { goal: PlanGoal }) {
               : days <= 0
               ? t('plan.endsToday', { defaultValue: 'ends today' })
               : t('plan.daysLeft', { defaultValue: '{{n}}d left', n: days })}
-          </span>
-          <span className="font-mono tabular-nums">{pct}%</span>
-        </div>
-      </div>
+          </Text>
+          <Text as="span" mono tabular>
+            {pct}%
+          </Text>
+        </Stack>
+      </Stack>
 
       {!completed && !expired && (
-        <Link to={cta.href} className="btn-secondary mt-3 w-full text-sm">
+        <Button
+          to={cta.href}
+          variant="secondary"
+          fullWidth
+          size="sm"
+          topMargin={3}
+          iconRight="ArrowRight"
+        >
           {t(`plan.cta.${goal.kind}`, { defaultValue: cta.label })}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        </Button>
       )}
-    </div>
+    </Card>
   );
-}
-
-function resolveIcon(name: string): React.ElementType {
-  // lucide-react is exported as a namespace of named components. Look up by
-  // string; fall back to a sensible default (Target) if the server returns
-  // something we don't ship.
-  const all = Icons as unknown as Record<string, unknown>;
-  const candidate = all[name];
-  if (typeof candidate === 'function' || (candidate && typeof candidate === 'object')) {
-    return candidate as React.ElementType;
-  }
-  return TargetFallback;
 }
 
 function progressPct(g: PlanGoal): number {
@@ -281,14 +281,14 @@ function daysRemaining(completesAt: string): number {
 
 function Skeleton() {
   return (
-    <div className="mx-auto max-w-5xl animate-pulse space-y-5">
-      <div className="h-7 w-48 rounded bg-chesscom-200 dark:bg-chesscom-700" />
-      <div className="h-4 w-72 rounded bg-chesscom-200 dark:bg-chesscom-700" />
-      <div className="grid gap-3 md:grid-cols-2">
+    <Page width="5xl" gap={5} pulse>
+      <SkeletonBlock height="7" width="48" />
+      <SkeletonBlock height="4" width="72" />
+      <Grid cols="1-md-2" gap={3}>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-32 rounded-xl bg-chesscom-200 dark:bg-chesscom-700" />
+          <SkeletonBlock key={i} height="32" rounded="xl" />
         ))}
-      </div>
-    </div>
+      </Grid>
+    </Page>
   );
 }

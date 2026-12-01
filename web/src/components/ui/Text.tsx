@@ -11,6 +11,7 @@ export type TextTone =
   | 'muted'
   | 'subtle'
   | 'faint'
+  | 'faint-dark'
   | 'ink-600'
   | 'ink-500'
   | 'ink-400'
@@ -63,6 +64,7 @@ const TONE_CLASSES: Record<TextTone, string> = {
   muted: 'text-chesscom-500',
   subtle: 'text-chesscom-400',
   faint: 'text-chesscom-300',
+  'faint-dark': 'text-chesscom-300 dark:text-chesscom-600',
   'ink-600': 'text-ink-600 dark:text-ink-300',
   'ink-500': 'text-ink-500',
   'ink-400': 'text-ink-400',
@@ -106,6 +108,13 @@ export interface TextProps {
   clamp?: 1 | 2;
   align?: 'left' | 'center' | 'right';
   maxWidth?: 'md' | 'xl';
+  topMargin?: '0.5' | '1' | '4';
+  bottomMargin?: '1';
+  leftMargin?: '1';
+  xMargin?: '1.5';
+  flex1?: boolean;
+  inlineRow?: boolean;
+  hiddenBelowSm?: boolean;
   srOnly?: boolean;
   role?: 'alert' | 'status';
   title?: string;
@@ -130,6 +139,13 @@ export function Text({
   clamp,
   align,
   maxWidth,
+  topMargin,
+  bottomMargin,
+  leftMargin,
+  xMargin,
+  flex1 = false,
+  inlineRow = false,
+  hiddenBelowSm = false,
   srOnly = false,
   role,
   title,
@@ -137,6 +153,15 @@ export function Text({
 }: TextProps) {
   const cls = clsx(
     srOnly && 'sr-only',
+    hiddenBelowSm && 'hidden sm:inline',
+    inlineRow && 'inline-flex items-center gap-1',
+    flex1 && 'flex-1',
+    topMargin === '0.5' && 'mt-0.5',
+    topMargin === '1' && 'mt-1',
+    topMargin === '4' && 'mt-4',
+    bottomMargin === '1' && 'mb-1',
+    leftMargin === '1' && 'ml-1',
+    xMargin === '1.5' && 'mx-1.5',
     variant === 'pageSub' && 'page-sub',
     variant === 'sectionTitle' && 'section-title',
     variant === 'sectionDesc' && 'section-desc',

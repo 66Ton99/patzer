@@ -80,6 +80,7 @@ export interface IconProps {
   filled?: 'current' | 'gold';
   inline?: boolean;
   offsetTop?: '0.5' | 'px';
+  placement?: 'input-left-3' | 'input-left-2.5';
   nudgeOnGroupHover?: boolean;
   'aria-hidden'?: boolean;
   className?: never;
@@ -104,12 +105,15 @@ export function Icon({
   filled,
   inline = false,
   offsetTop,
+  placement,
   nudgeOnGroupHover = false,
   'aria-hidden': ariaHidden,
 }: IconProps) {
   const Glyph = resolveLucideIcon(name, fallback);
   if (!Glyph) return null;
   const cls = clsx(
+    placement === 'input-left-3' && 'pointer-events-none absolute left-3 top-1/2 -translate-y-1/2',
+    placement === 'input-left-2.5' && 'pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2',
     inline && 'mr-1 inline',
     offsetTop === '0.5' && 'mt-0.5',
     offsetTop === 'px' && 'mt-px',

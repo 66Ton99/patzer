@@ -94,7 +94,10 @@ module.exports = [
     files: [
       'web/src/pages/GameAnalyzer.tsx',
       'web/src/pages/Lab.tsx',
+      'web/src/pages/Plan.tsx',
       'web/src/pages/Play.tsx',
+      'web/src/pages/PlayerProfile.tsx',
+      'web/src/pages/Players.tsx',
       'web/src/pages/Settings.tsx',
     ],
     rules: {

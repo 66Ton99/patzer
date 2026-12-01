@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { clsx } from 'clsx';
+import { Icon } from './Icon';
 
 export type CardVariant = 'default' | 'hover' | 'subtle' | 'outline';
-export type CardPadding = 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'empty' | 'empty-lg';
-export type CardTone = 'default' | 'completed' | 'expired' | 'wrong' | 'solved';
+export type CardPadding = 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'xl-8' | '2xl' | 'empty' | 'empty-lg';
+export type CardTone = 'default' | 'active' | 'completed' | 'expired' | 'wrong' | 'solved';
 
 const PADDING_CLASSES: Record<CardPadding, string> = {
   none: '',
@@ -11,6 +12,7 @@ const PADDING_CLASSES: Record<CardPadding, string> = {
   md: 'p-4',
   lg: 'p-5',
   xl: 'p-6',
+  'xl-8': 'p-8',
   '2xl': 'p-6 sm:p-8',
   empty: 'p-10',
   'empty-lg': 'p-12',
@@ -18,6 +20,7 @@ const PADDING_CLASSES: Record<CardPadding, string> = {
 
 const TONE_CLASSES: Record<CardTone, string> = {
   default: '',
+  active: 'border-chesscom-200 dark:border-chesscom-700',
   completed: 'border-gold-500/60',
   expired: 'border-chesscom-300 dark:border-chesscom-700 opacity-70',
   wrong: 'border-move-mistake bg-move-mistake/5',
@@ -34,10 +37,12 @@ export interface CardProps {
   gap?: 2 | 3 | 4;
   space?: 3 | 4;
   centered?: boolean;
+  emptyMessage?: boolean;
   divide?: boolean;
   relative?: boolean;
   fullWidth?: boolean;
   maxWidth?: 'md';
+  watermarkIcon?: string;
   children?: ReactNode;
   className?: never;
 }
@@ -52,10 +57,12 @@ export function Card({
   gap,
   space,
   centered = false,
+  emptyMessage = false,
   divide = false,
   relative = false,
   fullWidth = false,
   maxWidth,
+  watermarkIcon,
   children,
 }: CardProps) {
   const baseCls =
@@ -82,9 +89,19 @@ export function Card({
     space === 3 && 'space-y-3',
     space === 4 && 'space-y-4',
     PADDING_CLASSES[padding],
+    emptyMessage && 'text-center text-sm text-chesscom-500',
     shadow === 'lift' && 'shadow-lift',
     TONE_CLASSES[tone],
   );
 
-  return <Tag className={cls}>{children}</Tag>;
+  return (
+    <Tag className={cls}>
+      {watermarkIcon && (
+        <div className="pointer-events-none absolute -right-6 -top-6 text-gold-500/15">
+          <Icon name={watermarkIcon} size="hero" />
+        </div>
+      )}
+      {children}
+    </Tag>
+  );
 }

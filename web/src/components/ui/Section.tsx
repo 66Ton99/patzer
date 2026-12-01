@@ -15,23 +15,51 @@ const ICON_BOX_CLASSES: Record<SectionIconTone, string> = {
 
 export interface SectionProps {
   id?: string;
-  variant?: 'card' | 'plain';
+  variant?: 'card' | 'card-header-sm' | 'plain' | 'plain-tight';
   title?: ReactNode;
+  titleTone?: 'muted' | 'board' | 'subtle';
+  count?: number;
   description?: ReactNode;
   icon?: string;
   iconTone?: SectionIconTone;
   badge?: ReactNode;
-  gap?: 3 | 4;
+  gap?: 0 | 3 | 4;
   padding?: 'none' | 'md' | 'lg';
   topMargin?: 'none' | 'lg';
   children: ReactNode;
   className?: never;
 }
 
+export function SectionHeaderInline({
+  label,
+  count,
+  tone = 'muted',
+}: {
+  label: ReactNode;
+  count?: number;
+  tone?: 'muted' | 'board' | 'subtle';
+  className?: never;
+}) {
+  const toneCls =
+    tone === 'board'
+      ? 'text-board-dark'
+      : tone === 'subtle'
+      ? 'text-chesscom-400'
+      : 'text-chesscom-500';
+  return (
+    <div className="flex items-baseline gap-2">
+      <h2 className={clsx('text-xs font-semibold uppercase tracking-wider', toneCls)}>{label}</h2>
+      {count !== undefined && <span className="text-[11px] text-chesscom-400">{count}</span>}
+    </div>
+  );
+}
+
 export function Section({
   id,
   variant = 'card',
   title,
+  titleTone = 'muted',
+  count,
   description,
   icon,
   iconTone = 'accent',
@@ -41,16 +69,35 @@ export function Section({
   topMargin = 'none',
   children,
 }: SectionProps) {
+  if (variant === 'plain-tight') {
+    return (
+      <section id={id}>
+        {title && (
+          <h2 className="mb-2 text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">{title}</h2>
+        )}
+        {children}
+      </section>
+    );
+  }
+
   if (variant === 'plain') {
     return (
       <section
         id={id}
         className={clsx(topMargin === 'lg' && 'mt-10', gap === 3 && 'space-y-3', gap === 4 && 'space-y-4') || undefined}
       >
+        {title && <SectionHeaderInline label={title} count={count} tone={titleTone} />}
+        {children}
+      </section>
+    );
+  }
+
+  if (variant === 'card-header-sm') {
+    return (
+      <section id={id} className="card overflow-hidden">
         {title && (
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">{title}</h2>
-            {badge}
+          <div className="border-b border-chesscom-100 px-4 py-3 dark:border-chesscom-700">
+            <h2 className="text-sm font-semibold text-chesscom-900 dark:text-chesscom-100">{title}</h2>
           </div>
         )}
         {children}
@@ -79,7 +126,7 @@ export function Section({
           padding === 'none'
             ? undefined
             : clsx(
-                gap === 3 ? 'space-y-3' : 'space-y-4',
+                gap === 3 ? 'space-y-3' : gap === 4 ? 'space-y-4' : undefined,
                 padding === 'md' ? 'p-4' : 'p-5',
               )
         }

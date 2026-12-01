@@ -62,8 +62,10 @@ const JUSTIFY_CLASSES: Record<StackJustify, string> = {
 export interface StackProps {
   as?: StackElement;
   direction?: 'col' | 'row' | 'inline-row' | 'col-sm-row' | 'col-lg-row';
-  mode?: 'flex' | 'space';
+  mode?: 'flex' | 'space' | 'block';
   gap?: StackGap;
+  gapX?: 3 | 5 | 6;
+  gapY?: 0.5 | 1 | 2;
   align?: StackAlign;
   justify?: StackJustify;
   wrap?: boolean;
@@ -71,7 +73,12 @@ export interface StackProps {
   minW0?: boolean;
   shrink?: boolean;
   fullWidth?: boolean;
+  topMargin?: '0.5' | '1' | '2' | '3' | '4' | '5';
+  bottomMargin?: '1' | '2' | '3';
   textAlign?: 'left' | 'center' | 'right';
+  textSize?: '11' | 'xs' | 'sm';
+  mono?: boolean;
+  tone?: 'muted' | 'subtle' | 'white-70' | 'white-75' | 'primary-mono-bold';
   padY?: '1' | '2' | '4';
   padTop?: '1' | '2' | '3';
   borderBottom?: boolean;
@@ -86,6 +93,8 @@ export function Stack({
   direction = 'col',
   mode = 'flex',
   gap = 0,
+  gapX,
+  gapY,
   align,
   justify,
   wrap = false,
@@ -93,7 +102,12 @@ export function Stack({
   minW0 = false,
   shrink = false,
   fullWidth = false,
+  topMargin,
+  bottomMargin,
   textAlign,
+  textSize,
+  mono = false,
+  tone,
   padY,
   padTop,
   borderBottom = false,
@@ -101,15 +115,43 @@ export function Stack({
   'aria-label': ariaLabel,
   children,
 }: StackProps) {
+  const marginAndTextCls = clsx(
+    topMargin === '0.5' && 'mt-0.5',
+    topMargin === '1' && 'mt-1',
+    topMargin === '2' && 'mt-2',
+    topMargin === '3' && 'mt-3',
+    topMargin === '4' && 'mt-4',
+    topMargin === '5' && 'mt-5',
+    bottomMargin === '1' && 'mb-1',
+    bottomMargin === '2' && 'mb-2',
+    bottomMargin === '3' && 'mb-3',
+    textAlign === 'left' && 'text-left',
+    textAlign === 'center' && 'text-center',
+    textAlign === 'right' && 'text-right',
+    mono && 'font-mono',
+    textSize === '11' && 'text-[11px]',
+    textSize === 'xs' && 'text-xs',
+    textSize === 'sm' && 'text-sm',
+    tone === 'muted' && 'text-chesscom-500',
+    tone === 'subtle' && 'text-chesscom-400',
+    tone === 'white-70' && 'text-white/70',
+    tone === 'white-75' && 'text-white/75',
+    tone === 'primary-mono-bold' && 'font-mono text-sm font-bold tabular-nums text-chesscom-900 dark:text-chesscom-100',
+  );
+
   const cls =
-    mode === 'space'
+    mode === 'block'
+      ? clsx(minW0 && 'min-w-0', flex1 && 'flex-1', shrink && 'shrink-0', fullWidth && 'w-full', marginAndTextCls)
+      : mode === 'space'
       ? clsx(
           minW0 && 'min-w-0',
           flex1 && 'flex-1',
           fullWidth && 'w-full',
+          marginAndTextCls,
           SPACE_Y_CLASSES[gap],
         )
       : clsx(
+          marginAndTextCls,
           direction === 'inline-row' ? 'inline-flex' : 'flex',
           direction === 'col' && 'flex-col',
           direction === 'col-sm-row' && 'flex-col sm:flex-row sm:items-end sm:justify-between',
@@ -122,6 +164,12 @@ export function Stack({
           align && ALIGN_CLASSES[align],
           justify && JUSTIFY_CLASSES[justify],
           GAP_CLASSES[gap],
+          gapX === 3 && 'gap-x-3',
+          gapX === 5 && 'gap-x-5',
+          gapX === 6 && 'gap-x-6',
+          gapY === 0.5 && 'gap-y-0.5',
+          gapY === 1 && 'gap-y-1',
+          gapY === 2 && 'gap-y-2',
           padY === '1' && 'py-1',
           padY === '2' && 'py-2',
           padY === '4' && 'py-4',
@@ -129,9 +177,6 @@ export function Stack({
           padTop === '2' && 'pt-2',
           padTop === '3' && 'pt-3',
           borderBottom && 'border-b border-chesscom-200 dark:border-chesscom-700',
-          textAlign === 'left' && 'text-left',
-          textAlign === 'center' && 'text-center',
-          textAlign === 'right' && 'text-right',
         );
 
   return (

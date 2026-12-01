@@ -33,6 +33,7 @@ export interface HeadingProps {
   tracking?: 'tight' | 'wider';
   uppercase?: boolean;
   truncate?: boolean;
+  bottomMargin?: '2' | '3';
   icon?: string;
   iconSize?: IconSize;
   iconTone?: IconTone;
@@ -48,6 +49,7 @@ export function Heading({
   tracking,
   uppercase = false,
   truncate = false,
+  bottomMargin,
   icon,
   iconSize = 'md',
   iconTone = 'default',
@@ -56,6 +58,8 @@ export function Heading({
 }: HeadingProps) {
   const Tag = (`h${level}` as const);
   const cls = clsx(
+    bottomMargin === '2' && 'mb-2',
+    bottomMargin === '3' && 'mb-3',
     truncate && 'truncate',
     SIZE_CLASSES[size],
     icon && clsx('flex items-center', gap === '1.5' ? 'gap-1.5' : gap === '2.5' ? 'gap-2.5' : 'gap-2'),

@@ -10,9 +10,19 @@ export type ButtonVariant =
   | 'danger'
   | 'tab'
   | 'segment'
+  | 'bare-row'
+  | 'cta-xs'
+  | 'cta-full'
+  | 'hero-cta'
+  | 'hero-ghost'
+  | 'outline-cancel'
+  | 'back'
+  | 'back-subtle'
   | 'link'
   | 'link-accent'
+  | 'link-board'
   | 'link-muted'
+  | 'link-subtle'
   | 'lang';
 
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
@@ -24,9 +34,26 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   danger: 'btn-danger',
   tab: 'tab-pill flex items-center gap-1.5',
   segment: 'rounded-md px-2.5 py-1.5 font-medium transition-colors',
+  'bare-row': 'flex w-full items-center gap-2 text-left',
+  'cta-xs':
+    'inline-flex items-center gap-1.5 rounded-md bg-green-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-green-600',
+  'cta-full':
+    'flex w-full items-center justify-center gap-2 rounded-lg bg-green-500 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-green-600 hover:shadow-lift disabled:opacity-60',
+  'hero-cta':
+    'group inline-flex items-center gap-2 rounded-md bg-green-500 px-5 py-2.5 text-sm font-bold text-white shadow-soft transition-all hover:bg-green-600 hover:shadow-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-chesscom-900',
+  'hero-ghost':
+    'inline-flex items-center gap-2 rounded-md bg-white/10 px-4 py-2 text-xs font-medium text-white/90 backdrop-blur transition-colors hover:bg-white/15 hover:text-white',
+  'outline-cancel':
+    'mt-2 w-full rounded-lg border border-chesscom-200 py-2 text-sm font-medium text-chesscom-600 transition-colors hover:bg-chesscom-50 dark:border-chesscom-700 dark:hover:bg-chesscom-900/40',
+  back:
+    'inline-flex items-center gap-1.5 text-sm font-medium text-chesscom-500 transition-colors hover:text-chesscom-900 dark:hover:text-chesscom-100',
+  'back-subtle':
+    'inline-flex items-center gap-1.5 text-sm text-chesscom-500 hover:text-chesscom-800 dark:hover:text-chesscom-200',
   link: 'font-medium underline',
   'link-accent': 'font-medium text-accent-600 hover:underline',
+  'link-board': 'text-xs font-medium text-board-dark hover:underline',
   'link-muted': 'text-ink-500 hover:underline',
+  'link-subtle': 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200',
   lang: 'px-2 py-1',
 };
 
@@ -39,6 +66,7 @@ export interface ButtonProps {
   flex?: 1 | 2;
   justify?: 'center';
   nowrap?: boolean;
+  topMargin?: 2 | 3 | 5;
   shadow?: 'lg';
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
@@ -46,7 +74,11 @@ export interface ButtonProps {
   icon?: string;
   iconRight?: string;
   iconSize?: IconSize;
+  iconRightSize?: IconSize;
   iconTone?: IconTone;
+  iconSpin?: boolean;
+  iconFilled?: 'current' | 'gold';
+  iconRightNudge?: boolean;
   to?: string;
   href?: string;
   target?: string;
@@ -70,14 +102,19 @@ export function Button({
   flex,
   justify,
   nowrap = false,
+  topMargin,
   shadow,
-  type = 'button',
+  type,
   disabled = false,
   loading = false,
   icon,
   iconRight,
   iconSize,
+  iconRightSize,
   iconTone,
+  iconSpin = false,
+  iconFilled,
+  iconRightNudge = false,
   to,
   href,
   target,
@@ -90,7 +127,9 @@ export function Button({
   onClick,
   children,
 }: ButtonProps) {
-  const resolvedIconSize: IconSize = iconSize ?? (size === 'xs' ? 'sm' : 'md');
+  const resolvedIconSize: IconSize =
+    iconSize ?? (size === 'xs' || variant === 'cta-xs' || variant === 'hero-ghost' ? 'sm' : 'md');
+  const resolvedRightSize: IconSize = iconRightSize ?? resolvedIconSize;
 
   const cls = clsx(
     VARIANT_CLASSES[variant],
@@ -101,14 +140,17 @@ export function Button({
         : 'text-chesscom-500 hover:text-chesscom-900 dark:hover:text-chesscom-100'),
     variant === 'lang' &&
       (active ? 'text-ink-700 underline dark:text-ink-200' : 'hover:text-ink-700'),
-    size === 'xs' && 'text-xs',
-    size === 'sm' && 'text-sm',
-    size === 'icon' && 'p-1.5',
-    nowrap && 'whitespace-nowrap',
+    topMargin === 2 && 'mt-2',
+    topMargin === 3 && 'mt-3',
+    topMargin === 5 && 'mt-5',
     fullWidth && 'w-full',
     flex === 1 && 'flex-1',
     flex === 2 && 'flex-[2]',
     justify === 'center' && 'justify-center',
+    nowrap && 'whitespace-nowrap',
+    size === 'xs' && 'text-xs',
+    size === 'sm' && 'text-sm',
+    size === 'icon' && 'p-1.5',
     tone === 'bad' && 'text-bad',
     tone === 'muted' && 'text-chesscom-500',
     tone === 'ink-muted' && 'text-ink-500',
@@ -120,10 +162,25 @@ export function Button({
       {loading ? (
         <Icon name="Loader2" size={resolvedIconSize} spin />
       ) : (
-        icon && <Icon name={icon} size={resolvedIconSize} tone={iconTone} />
+        icon && (
+          <Icon
+            name={icon}
+            size={resolvedIconSize}
+            tone={iconTone}
+            spin={iconSpin}
+            filled={iconFilled}
+          />
+        )
       )}
       {children}
-      {iconRight && <Icon name={iconRight} size={resolvedIconSize} tone={iconTone} />}
+      {iconRight && (
+        <Icon
+          name={iconRight}
+          size={resolvedRightSize}
+          tone={iconTone}
+          nudgeOnGroupHover={iconRightNudge}
+        />
+      )}
     </>
   );
 
