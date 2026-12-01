@@ -1,12 +1,24 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LANGUAGES, normalizeLanguage, type Language } from '../lib/languages';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, ChevronRight, ChevronLeft, Sparkles, Loader2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
+import { LANGUAGES, normalizeLanguage, type Language } from '../lib/languages';
 import { api } from '../api';
 import { useAuth } from '../state/auth';
-import { LogoMark } from '../components/Logo';
+import AuthShell from '../components/AuthShell';
+import {
+  Button,
+  ErrorBanner,
+  Field,
+  FieldGroup,
+  Grid,
+  Heading,
+  MotionBox,
+  Stack,
+  StatusLine,
+  Stepper,
+  Text,
+} from '../components/ui';
 
 export default function Setup() {
   const { t, i18n } = useTranslation();
@@ -28,10 +40,14 @@ export default function Setup() {
   const [error, setError] = useState('');
 
   async function testOllama() {
-    setTestStatus('testing'); setTestError(''); setTestHint(undefined); setModels([]);
+    setTestStatus('testing');
+    setTestError('');
+    setTestHint(undefined);
+    setModels([]);
     try {
       const res = await fetch('/api/setup/test-ollama', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'patzer' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'patzer' },
         body: JSON.stringify({ url: ollamaUrl }),
       });
       const data = await res.json();
@@ -41,19 +57,27 @@ export default function Setup() {
         if (names.length && !ollamaModel) setOllamaModel(names[0]);
         setTestStatus('ok');
       } else {
-        setTestStatus('fail'); setTestError(data.error ?? 'unknown'); setTestHint(data.hint);
+        setTestStatus('fail');
+        setTestError(data.error ?? 'unknown');
+        setTestHint(data.hint);
       }
     } catch (err) {
-      setTestStatus('fail'); setTestError((err as Error).message);
+      setTestStatus('fail');
+      setTestError((err as Error).message);
     }
   }
 
   async function submit() {
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
       await api.post('/api/setup/init', {
-        username, password, display_name: displayName || username, language,
-        ollama_url: ollamaUrl || '', ollama_model: ollamaModel || '',
+        username,
+        password,
+        display_name: displayName || username,
+        language,
+        ollama_url: ollamaUrl || '',
+        ollama_model: ollamaModel || '',
       });
       await i18n.changeLanguage(language);
       await refresh();
@@ -66,124 +90,130 @@ export default function Setup() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-cream px-4 py-10 dark:bg-ink-900">
-      <div className="pointer-events-none absolute -left-40 -top-40 h-[480px] w-[480px] rounded-full bg-amber-200/30 blur-3xl dark:bg-amber-700/10" />
-      <div className="pointer-events-none absolute -bottom-40 -right-40 h-[480px] w-[480px] rounded-full bg-emerald-200/30 blur-3xl dark:bg-emerald-700/10" />
+    <AuthShell
+      width="xl"
+      headerTitle={t('setup.title')}
+      headerSubtitle={t('setup.subtitle')}
+      cardVariant="setup"
+      showLanguagePicker={false}
+      showGitHubStar={false}
+    >
+      <Stepper steps={2} current={step} />
 
-      <motion.div
-        initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-        className="relative w-full max-w-xl"
-      >
-        <div className="mb-6 flex flex-col items-center text-center">
-          <LogoMark size={64} className="mb-3" />
-          <h1 className="text-3xl font-bold tracking-tight">{t('setup.title')}</h1>
-          <p className="page-sub">{t('setup.subtitle')}</p>
-        </div>
+      <AnimatePresence mode="wait">
+        {step === 1 && (
+          <MotionBox key="s1" preset="step-left">
+            <Heading level={2} size="lg">{t('setup.step1')}</Heading>
+            <FieldGroup label={t('common.language')}>
+              <Grid cols="2-sm-3" gap={2}>
+                {LANGUAGES.map((l) => (
+                  <Button
+                    key={l.code}
+                    type="button"
+                    btnBase
+                    variant={language === l.code ? 'primary' : 'secondary'}
+                    flex={1}
+                    lang={l.code}
+                    onClick={() => {
+                      setLanguage(l.code);
+                      void i18n.changeLanguage(l.code);
+                    }}
+                  >
+                    {l.native}
+                  </Button>
+                ))}
+              </Grid>
+            </FieldGroup>
+            <Grid cols="1-sm-2" gap={3}>
+              <Field
+                label={t('common.username')}
+                autoFocus
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+              <Field
+                label={t('common.displayName')}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder={username}
+              />
+            </Grid>
+            <Field
+              label={t('common.password')}
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              help={t('setup.passwordHint')}
+            />
+            <Button
+              variant="primary"
+              fullWidth
+              disabled={!username || password.length < 10}
+              onClick={() => setStep(2)}
+              iconRight="ChevronRight"
+            >
+              {t('setup.next')}
+            </Button>
+          </MotionBox>
+        )}
 
-        <div className="card overflow-hidden p-6 shadow-lift sm:p-8">
-          {/* Stepper */}
-          <ol className="mb-6 flex items-center justify-center gap-2">
-            <Dot active={step === 1} done={step > 1}>1</Dot>
-            <div className="h-px w-12 bg-ink-200 dark:bg-ink-700" />
-            <Dot active={step === 2}>2</Dot>
-          </ol>
-
-          <AnimatePresence mode="wait">
-            {step === 1 && (
-              <motion.div key="s1" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} className="space-y-4">
-                <h2 className="text-lg font-semibold">{t('setup.step1')}</h2>
-                <div>
-                  <label className="label mb-1 block">{t('common.language')}</label>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {LANGUAGES.map((l) => (
-                      <LangBtn key={l.code} current={language} value={l.code} onClick={() => { setLanguage(l.code); void i18n.changeLanguage(l.code); }} lang={l.code}>{l.native}</LangBtn>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="label mb-1 block">{t('common.username')}</label>
-                    <input className="input" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="label mb-1 block">{t('common.displayName')}</label>
-                    <input className="input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder={username} />
-                  </div>
-                </div>
-                <div>
-                  <label className="label mb-1 block">{t('common.password')}</label>
-                  <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                  <p className="mt-1 text-xs text-ink-400">{t('setup.passwordHint')}</p>
-                </div>
-                <button onClick={() => setStep(2)} disabled={!username || password.length < 10} className="btn-primary w-full">
-                  {t('setup.next')} <ChevronRight className="h-4 w-4" />
-                </button>
-              </motion.div>
+        {step === 2 && (
+          <MotionBox key="s2" preset="step-right">
+            <Heading level={2} size="lg">{t('setup.step2')}</Heading>
+            <Text size="sm" tone="ink-500">{t('setup.ollamaSkip')}</Text>
+            <Field
+              label={t('setup.ollamaUrl')}
+              value={ollamaUrl}
+              onChange={(e) => setOllamaUrl(e.target.value)}
+              placeholder="http://localhost:11434"
+              help={t('setup.ollamaUrlHelp')}
+              addon={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={testOllama}
+                  disabled={!ollamaUrl || testStatus === 'testing'}
+                  loading={testStatus === 'testing'}
+                >
+                  {testStatus !== 'testing' && 'Test'}
+                </Button>
+              }
+            />
+            {testStatus === 'ok' && (
+              <StatusLine ok>{t('setup.ollamaConnected', { count: models.length })}</StatusLine>
             )}
-
-            {step === 2 && (
-              <motion.div key="s2" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} className="space-y-4">
-                <h2 className="text-lg font-semibold">{t('setup.step2')}</h2>
-                <p className="text-sm text-ink-500">{t('setup.ollamaSkip')}</p>
-                <div>
-                  <label className="label mb-1 block">{t('setup.ollamaUrl')}</label>
-                  <div className="flex gap-2">
-                    <input className="input" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} placeholder="http://localhost:11434" />
-                    <button onClick={testOllama} className="btn-secondary text-sm" disabled={!ollamaUrl || testStatus === 'testing'}>
-                      {testStatus === 'testing' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Test'}
-                    </button>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-400">{t('setup.ollamaUrlHelp')}</p>
-                </div>
-                {testStatus === 'ok' && (
-                  <div className="flex items-center gap-1 text-sm text-accent-600">
-                    <CheckCircle2 className="h-4 w-4" /> {t('setup.ollamaConnected', { count: models.length })}
-                  </div>
+            {testStatus === 'fail' && (
+              <ErrorBanner icon="AlertCircle" inlineIcon>
+                {' '}{t('setup.ollamaFailed', { error: testError })}
+                {testHint && (
+                  <Text size="xs" tone="ink-600" topMargin="1">
+                    {t(`setup.llmHint.${testHint}`)}
+                  </Text>
                 )}
-                {testStatus === 'fail' && (
-                  <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">
-                    <AlertCircle className="mr-1 inline h-4 w-4" /> {t('setup.ollamaFailed', { error: testError })}
-                    {testHint && <p className="mt-1 text-xs text-ink-600 dark:text-ink-300">{t(`setup.llmHint.${testHint}`)}</p>}
-                  </div>
-                )}
-                {models.length > 0 && (
-                  <div>
-                    <label className="label mb-1 block">{t('setup.ollamaModel')}</label>
-                    <select className="input" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)}>
-                      {models.map((m) => <option key={m} value={m}>{m}</option>)}
-                    </select>
-                  </div>
-                )}
-                {error && <div className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</div>}
-                <div className="flex gap-2">
-                  <button onClick={() => setStep(1)} className="btn-ghost flex-1"><ChevronLeft className="h-4 w-4" /> {t('common.back')}</button>
-                  <button onClick={submit} disabled={busy} className="btn-primary flex-[2]">
-                    <Sparkles className="h-4 w-4" />
-                    {busy ? t('setup.creating') : t('setup.finish')}
-                  </button>
-                </div>
-              </motion.div>
+              </ErrorBanner>
             )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
-function Dot({ active, done, children }: { active?: boolean; done?: boolean; children: React.ReactNode }) {
-  return (
-    <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors
-      ${active ? 'bg-ink-900 text-cream dark:bg-cream dark:text-ink-900' :
-        done ? 'bg-accent-500 text-white' : 'bg-ink-200 text-ink-500 dark:bg-ink-700 dark:text-ink-300'}`}>
-      {done ? <CheckCircle2 className="h-4 w-4" /> : children}
-    </span>
-  );
-}
-
-function LangBtn({ current, value, onClick, lang, children }: { current: string; value: string; onClick: () => void; lang?: string; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} lang={lang}
-      className={`btn flex-1 ${current === value ? 'btn-primary' : 'btn-secondary'}`}>{children}</button>
+            {models.length > 0 && (
+              <Field
+                as="select"
+                label={t('setup.ollamaModel')}
+                value={ollamaModel}
+                onChange={(e) => setOllamaModel(e.target.value)}
+                options={models.map((m) => ({ value: m, label: m }))}
+              />
+            )}
+            {error && <ErrorBanner>{error}</ErrorBanner>}
+            <Stack direction="row" gap={2}>
+              <Button variant="ghost" flex={1} icon="ChevronLeft" onClick={() => setStep(1)}>
+                {t('common.back')}
+              </Button>
+              <Button variant="primary" flex={2} icon="Sparkles" disabled={busy} onClick={submit}>
+                {busy ? t('setup.creating') : t('setup.finish')}
+              </Button>
+            </Stack>
+          </MotionBox>
+        )}
+      </AnimatePresence>
+    </AuthShell>
   );
 }

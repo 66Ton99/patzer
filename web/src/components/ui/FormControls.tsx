@@ -219,3 +219,55 @@ export function AuthStatus({
     </div>
   );
 }
+
+export interface DividerProps {
+  label?: ReactNode;
+  className?: never;
+}
+
+export function Divider({ label }: DividerProps) {
+  if (!label) {
+    return <hr className="border-ink-200 dark:border-ink-700" />;
+  }
+  return (
+    <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-ink-400">
+      <span className="h-px flex-1 bg-ink-200 dark:bg-ink-700" />
+      {label}
+      <span className="h-px flex-1 bg-ink-200 dark:bg-ink-700" />
+    </div>
+  );
+}
+
+export interface StepperProps {
+  steps: number;
+  current: number;
+  className?: never;
+}
+
+export function Stepper({ steps, current }: StepperProps) {
+  const items: ReactNode[] = [];
+  for (let i = 0; i < steps; i++) {
+    const n = i + 1;
+    const active = current === n;
+    const done = current > n;
+    if (i > 0) {
+      items.push(<div key={`line-${n}`} className="h-px w-12 bg-ink-200 dark:bg-ink-700" />);
+    }
+    items.push(
+      <span
+        key={`dot-${n}`}
+        className={clsx(
+          'flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors',
+          active
+            ? 'bg-ink-900 text-cream dark:bg-cream dark:text-ink-900'
+            : done
+            ? 'bg-accent-500 text-white'
+            : 'bg-ink-200 text-ink-500 dark:bg-ink-700 dark:text-ink-300',
+        )}
+      >
+        {done ? <Icon name="CheckCircle2" size="md" /> : n}
+      </span>,
+    );
+  }
+  return <ol className="mb-6 flex items-center justify-center gap-2">{items}</ol>;
+}

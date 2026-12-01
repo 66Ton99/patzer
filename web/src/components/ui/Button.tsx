@@ -19,6 +19,7 @@ export type ButtonVariant =
   | 'back'
   | 'back-subtle'
   | 'link'
+  | 'link-block'
   | 'link-accent'
   | 'link-accent-xs'
   | 'link-board'
@@ -51,6 +52,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   'back-subtle':
     'inline-flex items-center gap-1.5 text-sm text-chesscom-500 hover:text-chesscom-800 dark:hover:text-chesscom-200',
   link: 'font-medium underline',
+  'link-block': 'mt-1 block font-medium underline',
   'link-accent': 'font-medium text-accent-600 hover:underline',
   'link-accent-xs': 'text-xs text-accent-600 hover:underline',
   'link-board': 'text-xs font-medium text-board-dark hover:underline',
@@ -61,6 +63,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 export interface ButtonProps {
   variant?: ButtonVariant;
+  btnBase?: boolean;
   size?: ButtonSize;
   tone?: 'default' | 'bad' | 'muted' | 'ink-muted';
   active?: boolean;
@@ -97,6 +100,7 @@ export interface ButtonProps {
 
 export function Button({
   variant = 'primary',
+  btnBase = false,
   size = 'md',
   tone = 'default',
   active = false,
@@ -134,6 +138,7 @@ export function Button({
   const resolvedRightSize: IconSize = iconRightSize ?? resolvedIconSize;
 
   const cls = clsx(
+    btnBase && 'btn',
     VARIANT_CLASSES[variant],
     variant === 'tab' && active && 'is-active',
     variant === 'segment' &&
