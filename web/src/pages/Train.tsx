@@ -149,7 +149,7 @@ function OwnPuzzle({ puzzle, onNext }: { puzzle: Puzzle; onNext: () => void }) {
   const [alt, setAlt] = useState<{ san: string; fen: string; lastMove: [string, string] } | null>(null);
   // The move the engine is looking at stays on the board meanwhile.
   const [trying, setTrying] = useState<{ fen: string; lastMove: [string, string] } | null>(null);
-  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [, setResult] = useState<AttemptResult | null>(null);
 
   const pos = useMemo(() => positionAt(line, n), [line, n]);
   const done = n >= puzzle.line.length;

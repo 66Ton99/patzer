@@ -88,7 +88,6 @@ export function stripMarkdown(md: string): string {
 // final answer instead of the chain-of-thought.
 const REASONING_BLOCK = /<(thinking|reasoning|think|analysis)>[\s\S]*?<\/\1>/gi;
 const REASONING_PIPE  = /<\|(?:start_)?reasoning\|>[\s\S]*?<\|(?:end_)?reasoning\|>/gi;
-const OPEN_REASONING_HEAD = /^[\s\S]*?<(?:thinking|reasoning|think|analysis)>([\s\S]*)$/i;
 
 export function stripReasoning(text: string): string {
   if (!text) return '';

@@ -236,7 +236,7 @@ export default function PlayerProfile() {
   );
 }
 
-function ChallengeBox({ toUserId, displayName, onPlay }: { toUserId: number; displayName: string; onPlay: (gameId: number) => void }) {
+function ChallengeBox({ toUserId, displayName, onPlay: _onPlay }: { toUserId: number; displayName: string; onPlay: (gameId: number) => void }) {
   const { t } = useTranslation();
   const lobby = useLobby();
   const [color, setColor] = useState<'white' | 'black' | 'random'>('random');
