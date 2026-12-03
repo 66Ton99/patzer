@@ -39,12 +39,13 @@ server/           Node + Hono API, SQLite, Stockfish driver, Ollama client
   src/coach/      Ollama client, anti-hallucination prompt assembly
   src/routes/     HTTP routes
   src/ws/         WebSocket handlers (Play, Lobby)
-web/              React + Vite + Tailwind
-  src/components/ Reusable UI (board, eval bar/graph, captured pieces, …)
-  src/pages/      Route-level pages
-  src/templates/  Pure JSX presentation templates separated from page logic
-  src/locales/    i18next dictionaries
-  src/lib/        Sounds, TTS, markdown, helpers
+web/                    React + Vite + Tailwind
+  src/components/       Reusable domain widgets (board, eval bar/graph, captured pieces, …)
+  src/components/ui/    The only place HTML and Tailwind classes live
+  src/pages/            Route-level pages — compose components/ui primitives, never raw markup
+  src/templates/        Presentation templates separated from page logic, composed from components/ui
+  src/locales/          i18next dictionaries
+  src/lib/              Sounds, TTS, markdown, helpers
 ```
 
 Two key invariants:
@@ -133,6 +134,10 @@ No strict format, but please:
 - TypeScript strict mode is on. No `any` without a `// eslint-disable` comment justifying it.
 - Server code is ESM — use `.js` extensions in relative imports.
 - Tailwind for styling. Prefer composing utilities over writing custom CSS, except for chessground overrides in `index.css`.
+- **Pages and templates only compose `web/src/components/ui/**`.** Raw HTML/SVG tags, `className` attributes, and direct `lucide-react` imports are forbidden in `web/src/pages/**` and `web/src/templates/**` and enforced by ESLint (`npm run lint`) in CI.
+- **No `className` prop on `components/ui` primitives.** Every component in `web/src/components/ui/**` declares `className?: never`. Visual variations go through typed semantic props (`variant`, `size`, `tone`, `gap`, …), never a pass-through `className`.
+- **Single home for markup + duplicate guard.** `web/src/components/ui/**` is the only place where raw HTML elements and Tailwind classes live, and CI runs `jscpd` (`npm run lint:dup`) so copy-pasted JSX above the threshold fails the build.
+- **Render parity on refactors.** Markup refactors never change appearance — comparing the rendered DOM (all classes, visible labels, and `aria-*` / `role` / `data-*` attributes) before and after must yield an empty diff.
 - Comments should explain **why**, not what. The next contributor can read the code; they need the context.
 
 ## Adding a language
