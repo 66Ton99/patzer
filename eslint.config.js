@@ -114,7 +114,16 @@ module.exports = [
       'web/src/pages/admin/Invites.tsx',
       'web/src/pages/admin/System.tsx',
       'web/src/pages/admin/Users.tsx',
+      'web/src/templates/AppLayoutTemplate.tsx',
+      'web/src/templates/LabLayoutTemplate.tsx',
+      'web/src/templates/PlayLayoutTemplate.tsx',
+      'web/src/templates/PlaySetupTemplate.tsx',
+      'web/src/templates/ReviewLayoutTemplate.tsx',
+      'web/src/templates/SettingsLayoutTemplate.tsx',
+      'web/src/pages/**/*.{ts,tsx}',
+      'web/src/templates/**/*.{ts,tsx}',
     ],
+    ignores: ['**/*.test.{ts,tsx}'],
     rules: {
       'react/forbid-elements': [
         'error',

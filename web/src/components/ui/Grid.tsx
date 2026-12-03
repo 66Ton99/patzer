@@ -101,6 +101,7 @@ export function Grid({
 
 export interface GridCellProps {
   colSpan?: 'sm-2' | 'lg-2';
+  rowCenterGap4?: boolean;
   space?: 5;
   padding?: 'none' | 'md' | 'stat-box';
   boxTone?: 'default' | 'board' | 'neutral' | 'mistake';
@@ -111,6 +112,7 @@ export interface GridCellProps {
 
 export function GridCell({
   colSpan,
+  rowCenterGap4 = false,
   space,
   padding = 'none',
   boxTone = 'default',
@@ -121,6 +123,7 @@ export function GridCell({
     space === 5 && 'space-y-5',
     colSpan === 'sm-2' && 'sm:col-span-2',
     colSpan === 'lg-2' && 'lg:col-span-2',
+    rowCenterGap4 && 'flex items-center gap-4',
     padding === 'md' && 'p-4',
     padding === 'stat-box' && 'rounded-md px-2 py-2',
     boxTone === 'board' && 'bg-board-dark/10',

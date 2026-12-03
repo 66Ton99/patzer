@@ -31,6 +31,7 @@ export type TextTone =
   | 'mistake'
   | 'brilliant'
   | 'amber'
+  | 'amber-solid'
   | 'amber-600'
   | 'white'
   | 'white-80'
@@ -88,6 +89,7 @@ const TONE_CLASSES: Record<TextTone, string> = {
   mistake: 'text-mistake',
   brilliant: 'text-move-brilliant',
   amber: 'text-amber-700/80 dark:text-amber-500/80',
+  'amber-solid': 'text-amber-600',
   'amber-600': 'text-amber-600 dark:text-amber-400',
   white: 'text-white',
   'white-80': 'text-white/80',
@@ -117,10 +119,10 @@ export interface TextProps {
   align?: 'left' | 'center' | 'right';
   maxWidth?: 'md' | 'xl';
   topMargin?: '0.5' | '1' | '2' | '4';
-  bottomMargin?: '1' | '1.5' | '3';
+  bottomMargin?: '1' | '1.5' | '2' | '3';
   leftMargin?: '1' | 'auto';
   xMargin?: '1' | '1.5';
-  pad?: 'empty-row' | 'py-4' | 'py-6' | 'soft-note';
+  pad?: 'empty-row' | 'py-4' | 'py-6' | 'soft-note' | 'px-3-py-1.5' | 'px-2-py-3';
   block?: boolean;
   flex1?: boolean;
   inlineRow?: boolean;
@@ -173,12 +175,15 @@ export function Text({
     pad === 'py-4' && 'py-4',
     pad === 'py-6' && 'py-6',
     pad === 'soft-note' && 'rounded-md bg-chesscom-50/70 p-3 dark:bg-chesscom-900/40',
+    pad === 'px-3-py-1.5' && 'px-3 py-1.5',
+    pad === 'px-2-py-3' && 'px-2 py-3',
     topMargin === '0.5' && 'mt-0.5',
     topMargin === '1' && 'mt-1',
     topMargin === '2' && 'mt-2',
     topMargin === '4' && 'mt-4',
     bottomMargin === '1' && 'mb-1',
     bottomMargin === '1.5' && 'mb-1.5',
+    bottomMargin === '2' && 'mb-2',
     bottomMargin === '3' && 'mb-3',
     leftMargin === '1' && 'ml-1',
     leftMargin === 'auto' && 'ml-auto',

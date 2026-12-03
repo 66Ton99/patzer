@@ -31,7 +31,7 @@ export type ButtonVariant =
   | 'link-external'
   | 'lang';
 
-export type ButtonSize = 'xs' | 'sm' | 'md' | 'icon';
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'base' | 'icon' | 'icon-1' | 'icon-2';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'btn-primary',
@@ -77,6 +77,10 @@ export interface ButtonProps {
   tone?: 'default' | 'bad' | 'muted' | 'ink-muted';
   active?: boolean;
   fullWidth?: boolean;
+  shrink?: boolean;
+  selfStart?: boolean;
+  padX0?: boolean;
+  leftAuto?: boolean;
   flex?: 1 | 2;
   justify?: 'center';
   nowrap?: boolean;
@@ -102,6 +106,7 @@ export interface ButtonProps {
   role?: string;
   'aria-label'?: string;
   'aria-selected'?: boolean;
+  'aria-live'?: 'polite' | 'assertive' | 'off';
   onClick?: MouseEventHandler<HTMLElement>;
   children?: ReactNode;
   className?: never;
@@ -114,6 +119,10 @@ export function Button({
   tone = 'default',
   active = false,
   fullWidth = false,
+  shrink = false,
+  selfStart = false,
+  padX0 = false,
+  leftAuto = false,
   flex,
   justify,
   nowrap = false,
@@ -139,6 +148,7 @@ export function Button({
   role,
   'aria-label': ariaLabel,
   'aria-selected': ariaSelected,
+  'aria-live': ariaLive,
   onClick,
   children,
 }: ButtonProps) {
@@ -168,14 +178,21 @@ export function Button({
     topMargin === 2 && 'mt-2',
     topMargin === 3 && 'mt-3',
     topMargin === 5 && 'mt-5',
+    leftAuto && 'ml-auto',
     fullWidth && 'w-full',
+    shrink && 'shrink-0',
+    selfStart && 'self-start',
+    padX0 && 'px-0',
     flex === 1 && 'flex-1',
     flex === 2 && 'flex-[2]',
     justify === 'center' && 'justify-center',
     nowrap && 'whitespace-nowrap',
     size === 'xs' && 'text-xs',
     size === 'sm' && 'text-sm',
+    size === 'base' && 'text-base',
     size === 'icon' && 'p-1.5',
+    size === 'icon-1' && 'p-1',
+    size === 'icon-2' && 'p-2',
     tone === 'bad' && 'text-bad',
     tone === 'muted' && 'text-chesscom-500',
     tone === 'ink-muted' && 'text-ink-500',
@@ -244,6 +261,7 @@ export function Button({
       role={role}
       aria-label={ariaLabel}
       aria-selected={ariaSelected}
+      aria-live={ariaLive}
     >
       {content}
     </button>

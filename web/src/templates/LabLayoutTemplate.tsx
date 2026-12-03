@@ -1,10 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Microscope, RotateCcw, FlipVertical2, Wand2, Loader2, Swords } from 'lucide-react';
 import ChessBoard from '../components/ChessBoard';
 import ThreatPanel from '../components/ThreatPanel';
 import ExplorerPanel from '../components/ExplorerPanel';
 import { playFromUrl } from '../lib/fromPosition';
+import {
+  BoardFrame,
+  Button,
+  Card,
+  Field,
+  Grid,
+  Heading,
+  Icon,
+  LabEngineLineRow,
+  LabHistoryCard,
+  Page,
+  RangeSlider,
+  Stack,
+  Text,
+} from '../components/ui';
 
 export interface AnalyzeLine {
   uci: string;
@@ -22,9 +35,9 @@ export interface AnalyzeResponse {
 }
 
 export interface HistoryEntry {
-  fen: string;       // FEN AFTER this move
-  san: string;       // the move played to reach this fen
-  uci: string;       // the same move as UCI
+  fen: string;
+  san: string;
+  uci: string;
 }
 
 export interface LabLayoutTemplateProps {
@@ -57,82 +70,19 @@ export interface LabLayoutTemplateProps {
   gotoPly: (ply: number) => void;
 }
 
-function LineRow({ line, rank, onPlay }: { line: AnalyzeLine; rank: number; onPlay: (uci: string) => void }) {
-  const evalLabel = formatEval(line.cp, line.mate);
-  const evalTone =
-    line.mate != null
-      ? line.mate > 0
-        ? 'text-board-dark'
-        : 'text-mistake'
-      : (line.cp ?? 0) >= 30
-      ? 'text-board-dark'
-      : (line.cp ?? 0) <= -30
-      ? 'text-mistake'
-      : 'text-chesscom-700 dark:text-chesscom-200';
-
-  const tail = line.pv_san.slice(1);
-
-  return (
-    <div className="flex items-start gap-2 px-3 py-2 text-xs">
-      <span className="mt-0.5 font-mono text-[11px] tabular-nums text-chesscom-400">{rank}.</span>
-      <span className={`mt-0.5 w-12 shrink-0 font-mono text-xs tabular-nums ${evalTone}`}>
-        {evalLabel}
-      </span>
-      <div className="min-w-0 flex-1">
-        <button
-          onClick={() => onPlay(line.uci)}
-          className="rounded bg-chesscom-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-chesscom-900 hover:bg-gold-500/20 dark:bg-chesscom-700 dark:text-chesscom-100"
-          title={line.uci}
-        >
-          {line.san}
-        </button>
-        {tail.length > 0 && (
-          <span className="ml-2 font-mono text-xs tabular-nums text-chesscom-500">
-            {tail.join(' ')}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Slider({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between text-xs">
-        <span className="text-chesscom-500">{label}</span>
-        <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-200">{value}</span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-board-dark"
-      />
-    </div>
-  );
-}
-
 function formatEval(cp: number | null, mate: number | null): string {
   if (mate != null) return mate > 0 ? `#${mate}` : `#${mate}`;
   if (cp == null) return '—';
   const pawns = cp / 100;
   const sign = pawns > 0 ? '+' : pawns < 0 ? '' : '';
   return `${sign}${pawns.toFixed(2)}`;
+}
+
+function evalToneOf(line: AnalyzeLine): 'board' | 'mistake' | 'neutral' {
+  if (line.mate != null) return line.mate > 0 ? 'board' : 'mistake';
+  if ((line.cp ?? 0) >= 30) return 'board';
+  if ((line.cp ?? 0) <= -30) return 'mistake';
+  return 'neutral';
 }
 
 export function LabLayoutTemplate({
@@ -167,28 +117,24 @@ export function LabLayoutTemplate({
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="page-h1 flex items-center gap-2">
-            <Microscope className="h-6 w-6 text-board-dark" />
-            {t('lab.title', { defaultValue: 'Lab' })}
-          </h1>
-          <p className="page-sub">
-            {t('lab.subtitle', { defaultValue: 'A sandbox board with Stockfish on tap.' })}
-          </p>
-        </div>
-        <div className="text-xs text-chesscom-500">
+    <Page
+      width="7xl"
+      gap={5}
+      title={t('lab.title', { defaultValue: 'Lab' })}
+      titleIcon="Microscope"
+      titleIconTone="board"
+      subtitle={t('lab.subtitle', { defaultValue: 'A sandbox board with Stockfish on tap.' })}
+      actions={
+        <Text as="div" size="xs" tone="muted">
           {turn === 'white'
             ? t('lab.whiteToMove', { defaultValue: 'White to move' })
             : t('lab.blackToMove', { defaultValue: 'Black to move' })}
-        </div>
-      </header>
-
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        {/* Board pane */}
-        <section className="space-y-3">
-          <div className={`mx-auto w-full max-w-[640px] board-theme-${boardTheme ?? 'green'}`}>
+        </Text>
+      }
+    >
+      <Grid cols="tree" gap={4}>
+        <Stack as="section" mode="space" gap={3}>
+          <BoardFrame variant="lab" theme={boardTheme ?? 'green'}>
             <ChessBoard
               key={tick === 0 ? 'init' : 'live'}
               fen={fen}
@@ -199,156 +145,151 @@ export function LabLayoutTemplate({
               arrows={arrows as never}
               resetKey={tick}
             />
-          </div>
+          </BoardFrame>
 
-          <div className="card space-y-2 p-3">
-            <div className="flex items-center gap-2">
-              <input
+          <Card padding="sm" space={2}>
+            <Stack direction="row" align="center" gap={2}>
+              <Field
                 value={fenInput}
                 onChange={(e) => setFenInput(e.target.value)}
                 placeholder={t('lab.fenPlaceholder', { defaultValue: 'Paste a FEN…' })}
-                className="input flex-1 font-mono text-xs"
+                flex1
+                mono
+                size="xs"
                 spellCheck={false}
               />
-              <button onClick={setFromFen} className="btn-secondary text-sm">
+              <Button variant="secondary" size="sm" onClick={setFromFen}>
                 {t('lab.setFen', { defaultValue: 'Set' })}
-              </button>
-            </div>
-            {fenError && <div className="text-xs text-mistake">{fenError}</div>}
-            <div className="flex flex-wrap items-center gap-2">
-              <button onClick={resetBoard} className="btn-ghost text-sm">
-                <RotateCcw className="h-4 w-4" />
-                {t('lab.reset', { defaultValue: 'Reset to start' })}
-              </button>
-              <button onClick={flip} className="btn-ghost text-sm">
-                <FlipVertical2 className="h-4 w-4" />
-                {t('lab.flip', { defaultValue: 'Flip board' })}
-              </button>
-              <div className="ml-auto font-mono text-[11px] tabular-nums text-chesscom-400">
-                {fen}
-              </div>
-            </div>
-            {playFrom ? (
-              <Link to={playFromUrl(playFrom, orientation)} className="btn-secondary w-full text-sm">
-                <Swords className="h-4 w-4" /> {t('lab.playFromHere')}
-              </Link>
-            ) : turn === 'black' && (
-              <div className="text-xs text-chesscom-500">{t('lab.playFromHint')}</div>
+              </Button>
+            </Stack>
+            {fenError && (
+              <Text as="div" size="xs" tone="mistake">
+                {fenError}
+              </Text>
             )}
-          </div>
-        </section>
+            <Stack direction="row" wrap align="center" gap={2}>
+              <Button variant="ghost" size="sm" icon="RotateCcw" onClick={resetBoard}>
+                {t('lab.reset', { defaultValue: 'Reset to start' })}
+              </Button>
+              <Button variant="ghost" size="sm" icon="FlipVertical2" onClick={flip}>
+                {t('lab.flip', { defaultValue: 'Flip board' })}
+              </Button>
+              <Text as="div" leftMargin="auto" mono size="11" tabular tone="subtle">
+                {fen}
+              </Text>
+            </Stack>
+            {playFrom ? (
+              <Button to={playFromUrl(playFrom, orientation)} variant="secondary" fullWidth size="sm" icon="Swords">
+                {' '}
+                {t('lab.playFromHere')}
+              </Button>
+            ) : (
+              turn === 'black' && (
+                <Text as="div" size="xs" tone="muted">
+                  {t('lab.playFromHint')}
+                </Text>
+              )
+            )}
+          </Card>
+        </Stack>
 
-        {/* Analysis pane */}
-        <aside className="space-y-3">
-          <div className="card p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
+        <Stack as="aside" mode="space" gap={3}>
+          <Card padding="md">
+            <Stack direction="row" align="center" justify="between" gap={2} bottomMargin="3">
+              <Heading level={2} size="xs" uppercase tracking="wider" tone="muted">
                 {t('lab.engine', { defaultValue: 'Engine analysis' })}
-              </h2>
-              <button
-                onClick={onAnalyze}
+              </Heading>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={analyzeIsPending ? 'Loader2' : 'Wand2'}
+                iconSpin={analyzeIsPending}
                 disabled={analyzeIsPending}
-                className="btn-primary text-sm"
+                onClick={onAnalyze}
               >
-                {analyzeIsPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
                 {analyzeIsPending
                   ? t('lab.analyzing', { defaultValue: 'Analyzing…' })
                   : t('lab.analyze', { defaultValue: 'Analyze' })}
-              </button>
-            </div>
+              </Button>
+            </Stack>
 
-            <div className="space-y-3">
-              <Slider
+            <Stack mode="space" gap={3}>
+              <RangeSlider
+                variant="lab"
                 label={t('lab.depth', { defaultValue: 'Depth' })}
                 value={depth}
                 min={8}
                 max={22}
                 onChange={setDepth}
               />
-              <Slider
+              <RangeSlider
+                variant="lab"
                 label={t('lab.lines', { defaultValue: 'Lines' })}
                 value={lines}
                 min={1}
                 max={5}
                 onChange={setLines}
               />
-            </div>
-          </div>
+            </Stack>
+          </Card>
 
           {analyzeIsPending ? (
-            <div className="card flex items-center gap-2 p-4 text-sm text-chesscom-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <Card padding="md" gap={2} inlineMessage>
+              <Icon name="Loader2" size="md" spin />
               {t('lab.crunching', { defaultValue: 'Crunching positions…' })}
-            </div>
+            </Card>
           ) : result && result.lines.length > 0 ? (
-            <div className="card divide-y divide-chesscom-100 dark:divide-chesscom-700">
-              {result.lines.map((line, i) => (
-                <LineRow key={i} line={line} rank={i + 1} onPlay={playLineMove} />
-              ))}
-              <div className="px-3 py-1.5 text-right text-[11px] text-chesscom-400">
+            <Card divide="chesscom">
+              {result.lines.map((line, i) => {
+                const tail = line.pv_san.slice(1);
+                return (
+                  <LabEngineLineRow
+                    key={i}
+                    rank={i + 1}
+                    evalLabel={formatEval(line.cp, line.mate)}
+                    evalTone={evalToneOf(line)}
+                    san={line.san}
+                    uci={line.uci}
+                    tailText={tail.length > 0 ? tail.join(' ') : undefined}
+                    onPlay={() => playLineMove(line.uci)}
+                  />
+                );
+              })}
+              <Text as="div" pad="px-3-py-1.5" align="right" size="11" tone="subtle">
                 {t('lab.depthLabel', { defaultValue: 'depth' })} {result.depth}
-              </div>
-            </div>
+              </Text>
+            </Card>
           ) : analyzeIsError ? (
-            <div className="card p-4 text-sm text-mistake">
+            <Card padding="md" mistakeMessage>
               {t('lab.analyzeError', { defaultValue: 'Analysis failed. Is Stockfish configured?' })}
-            </div>
+            </Card>
           ) : (
-            <div className="card p-4 text-center text-sm text-chesscom-500">
+            <Card padding="md" emptyMessage>
               {t('lab.idlePrompt', { defaultValue: 'Click Analyze to see what Stockfish thinks.' })}
-            </div>
+            </Card>
           )}
 
-          <ThreatPanel
-            fen={fen}
-            currentCpWhite={topLineCpWhite}
-          />
+          <ThreatPanel fen={fen} currentCpWhite={topLineCpWhite} />
 
           <ExplorerPanel fen={fen} />
 
           {history.length > 0 && (
-            <div className="card overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-chesscom-200 px-3 py-2 dark:border-chesscom-700">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-chesscom-500">
-                  {t('lab.moves', { defaultValue: 'Moves' })}
-                </h2>
-                <span className="text-[11px] text-chesscom-400">{history.length}</span>
-              </div>
-              <div className="max-h-60 overflow-y-auto p-2">
-                <button
-                  onClick={() => gotoPly(0)}
-                  className={`w-full rounded px-2 py-1 text-left text-xs font-mono tabular-nums ${
-                    historyIndex === 0
-                      ? 'bg-gold-500/15 text-chesscom-900 dark:text-chesscom-100'
-                      : 'text-chesscom-500 hover:bg-chesscom-100/60 dark:hover:bg-chesscom-700/40'
-                  }`}
-                >
-                  {t('lab.startPos', { defaultValue: 'Start' })}
-                </button>
-                {history.map((h, i) => {
-                  const ply = i + 1;
-                  const moveNum = Math.ceil(ply / 2);
-                  const label = ply % 2 === 1 ? `${moveNum}. ${h.san}` : `${moveNum}… ${h.san}`;
-                  const isActive = historyIndex === ply;
-                  return (
-                    <button
-                      key={i}
-                      onClick={() => gotoPly(ply)}
-                      className={`w-full rounded px-2 py-1 text-left text-xs font-mono tabular-nums ${
-                        isActive
-                          ? 'bg-gold-500/15 text-chesscom-900 dark:text-chesscom-100'
-                          : 'text-chesscom-600 hover:bg-chesscom-100/60 dark:text-chesscom-200 dark:hover:bg-chesscom-700/40'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <LabHistoryCard
+              title={t('lab.moves', { defaultValue: 'Moves' })}
+              count={history.length}
+              startLabel={t('lab.startPos', { defaultValue: 'Start' })}
+              activeIndex={historyIndex}
+              items={history.map((h, i) => {
+                const ply = i + 1;
+                const moveNum = Math.ceil(ply / 2);
+                const label = ply % 2 === 1 ? `${moveNum}. ${h.san}` : `${moveNum}… ${h.san}`;
+                return { ply, label };
+              })}
+              onSelectPly={gotoPly}
+            />
           )}
-        </aside>
-      </div>
-    </div>
+        </Stack>
+      </Grid>
+    </Page>
   );
 }

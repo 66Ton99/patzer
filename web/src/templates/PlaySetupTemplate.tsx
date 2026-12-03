@@ -1,11 +1,27 @@
-import type React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bot, Users as UsersIcon, Swords, Loader2, X, Check } from 'lucide-react';
 import ChessBoard from '../components/ChessBoard';
 import Spinner from '../components/Spinner';
 import type { Difficulty } from '../types';
 import type { Challenge, LobbyUser } from '../state/lobby';
 import { DIFFICULTIES, TIME_CONTROLS } from '../pages/Play';
+import {
+  BoardFrame,
+  Button,
+  Card,
+  ChallengeItemRow,
+  DifficultyOptionCard,
+  Field,
+  Grid,
+  Heading,
+  Icon,
+  OpponentSelectList,
+  Page,
+  PlayConnectingBox,
+  PlaySetupTabButton,
+  Section,
+  Stack,
+  Text,
+} from '../components/ui';
 
 export { DIFFICULTIES, TIME_CONTROLS };
 
@@ -103,156 +119,167 @@ export function PlaySetupTemplate({
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <header>
-        <h1 className="page-h1">{t('play.newGame')}</h1>
-        <p className="page-sub">{t('play.subtitle')}</p>
-      </header>
+    <Page width="3xl" gap={4}>
+      <Stack as="header" mode="block">
+        <Heading level={1} size="page">
+          {t('play.newGame')}
+        </Heading>
+        <Text variant="pageSub">{t('play.subtitle')}</Text>
+      </Stack>
 
-      {/* Games you walked away from. */}
       {live && (live.bot || live.pvp.length > 0) && (
-        <div className="card space-y-3 p-4 sm:p-5">
-          <div className="label">{t('play.resume.title', { defaultValue: 'Continue where you left off' })}</div>
+        <Card padding="md-lg" space={3}>
+          <Text as="div" variant="label">
+            {t('play.resume.title', { defaultValue: 'Continue where you left off' })}
+          </Text>
           {live.bot && (
-            <div className="flex flex-wrap items-center gap-3">
-              <Bot className="h-5 w-5 shrink-0 text-chesscom-500" />
-              <div className="min-w-0 flex-1 text-sm">
-                <div className="font-medium">
+            <Stack direction="row" wrap align="center" gap={3}>
+              <Icon name="Bot" size="lg" shrink tone="chesscom-500" />
+              <Stack mode="block" minW0 flex1 textSize="sm">
+                <Text as="div" weight="medium">
                   {t('play.resume.bot', {
                     difficulty: t(`play.diff.${live.bot.difficulty}`),
                     defaultValue: 'Against {{difficulty}}',
                   })}
-                </div>
-                <div className="text-xs text-ink-500">
+                </Text>
+                <Text as="div" size="xs" tone="ink-500">
                   {t('play.resume.detail', {
                     moves: Math.ceil(live.bot.ply / 2),
                     color: t(`play.${live.bot.user_color}`),
                     defaultValue: '{{moves}} moves in, you are {{color}}',
                   })}
-                </div>
-              </div>
-              <button onClick={() => onResumeBot(live.bot!)} className="btn-primary shrink-0">
-                <Swords className="h-4 w-4" />{t('play.resume.action', { defaultValue: 'Resume' })}
-              </button>
-              <button onClick={onDiscardBot} className="btn-ghost shrink-0 text-xs text-ink-500">
+                </Text>
+              </Stack>
+              <Button variant="primary" shrink icon="Swords" onClick={() => onResumeBot(live.bot!)}>
+                {t('play.resume.action', { defaultValue: 'Resume' })}
+              </Button>
+              <Button variant="ghost" shrink size="xs" tone="ink-muted" onClick={onDiscardBot}>
                 {t('play.resume.discard', { defaultValue: 'Discard' })}
-              </button>
-            </div>
+              </Button>
+            </Stack>
           )}
           {live.pvp.map((g) => (
-            <div key={g.game_id} className="flex flex-wrap items-center gap-3">
-              <UsersIcon className="h-5 w-5 shrink-0 text-chesscom-500" />
-              <div className="min-w-0 flex-1 text-sm">
-                <div className="truncate font-medium">{g.opponent}</div>
-                <div className="text-xs text-ink-500">
+            <Stack key={g.game_id} direction="row" wrap align="center" gap={3}>
+              <Icon name="Users" size="lg" shrink tone="chesscom-500" />
+              <Stack mode="block" minW0 flex1 textSize="sm">
+                <Text as="div" truncate weight="medium">
+                  {g.opponent}
+                </Text>
+                <Text as="div" size="xs" tone="ink-500">
                   {t('play.resume.detail', {
                     moves: Math.ceil(g.ply / 2),
                     color: t(`play.${g.user_color}`),
                     defaultValue: '{{moves}} moves in, you are {{color}}',
                   })}
-                </div>
-              </div>
-              <button onClick={() => onResumePvp(g.game_id)} className="btn-primary shrink-0">
-                <Swords className="h-4 w-4" />{t('play.resume.action', { defaultValue: 'Resume' })}
-              </button>
-            </div>
+                </Text>
+              </Stack>
+              <Button variant="primary" shrink icon="Swords" onClick={() => onResumePvp(g.game_id)}>
+                {t('play.resume.action', { defaultValue: 'Resume' })}
+              </Button>
+            </Stack>
           ))}
-        </div>
+        </Card>
       )}
 
-      <div className="flex gap-2">
-        <TabButton active={setupTab === 'bot'} onClick={() => setSetupTab('bot')} icon={Bot}>
+      <Stack direction="row" gap={2}>
+        <PlaySetupTabButton active={setupTab === 'bot'} icon="Bot" onClick={() => setSetupTab('bot')}>
           {t('play.tabBot')}
-        </TabButton>
-        <TabButton active={setupTab === 'friend'} onClick={() => setSetupTab('friend')} icon={UsersIcon}>
+        </PlaySetupTabButton>
+        <PlaySetupTabButton active={setupTab === 'friend'} icon="Users" onClick={() => setSetupTab('friend')}>
           {t('play.tabFriend')}
-        </TabButton>
-      </div>
+        </PlaySetupTabButton>
+      </Stack>
 
       {setupTab === 'bot' && fromPos && (
-        <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-          <div className={`w-40 shrink-0 self-center board-theme-${userTheme ?? 'green'}`}>
+        <Card padding="md-lg" gap={4} rowSmCenter>
+          <BoardFrame variant="setup-mini" theme={userTheme ?? 'green'}>
             <ChessBoard fen={fromPos.at} orientation={fromColor} movable={false} />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="text-sm font-semibold">{t('play.fromPosition.title')}</div>
-            <p className="text-xs text-chesscom-500">{t('play.fromPosition.desc', { color: t(`play.${fromColor}`) })}</p>
-            <button onClick={onNormalGame} className="btn-ghost px-0 text-xs text-chesscom-500">
+          </BoardFrame>
+          <Stack mode="space" minW0 flex1 gap={1.5}>
+            <Text as="div" size="sm" weight="semibold">
+              {t('play.fromPosition.title')}
+            </Text>
+            <Text size="xs" tone="muted">
+              {t('play.fromPosition.desc', { color: t(`play.${fromColor}`) })}
+            </Text>
+            <Button variant="ghost" padX0 size="xs" tone="muted" onClick={onNormalGame}>
               {t('play.fromPosition.normal')}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Stack>
+        </Card>
       )}
 
       {setupTab === 'bot' && (
-        <div className="card space-y-6 p-5 sm:p-6">
-          <div>
-            <div className="label mb-2">{t('play.difficulty')}</div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Card padding="lg-xl" space={6}>
+          <Stack mode="block">
+            <Text as="div" variant="label" bottomMargin="2">
+              {t('play.difficulty')}
+            </Text>
+            <Grid cols="2-sm-4" gap={2}>
               {DIFFICULTIES.map((d) => (
-                <button
+                <DifficultyOptionCard
                   key={d}
+                  selected={difficulty === d}
+                  title={t(`play.diff.${d}`)}
+                  description={t(`play.diffDesc.${d}`)}
                   onClick={() => setDifficulty(d)}
-                  className={`rounded-md border p-3 text-left transition-colors ${
-                    difficulty === d
-                      ? 'border-green-500 bg-green-500 text-white shadow-soft'
-                      : 'border-chesscom-200 bg-white hover:border-chesscom-300 dark:border-chesscom-700 dark:bg-chesscom-800 dark:hover:border-chesscom-600'
-                  }`}
-                >
-                  <div className="text-sm font-semibold">{t(`play.diff.${d}`)}</div>
-                  <div className={`mt-1 text-xs ${difficulty === d ? 'opacity-90' : 'text-chesscom-500'}`}>
-                    {t(`play.diffDesc.${d}`)}
-                  </div>
-                </button>
+                />
               ))}
-            </div>
-          </div>
-          <div>
-            <div className="label mb-2">{t('play.color')}</div>
+            </Grid>
+          </Stack>
+          <Stack mode="block">
+            <Text as="div" variant="label" bottomMargin="2">
+              {t('play.color')}
+            </Text>
             {fromPos ? (
-              <div className="grid grid-cols-2 gap-2">
+              <Grid cols={2} gap={2}>
                 {(['white', 'black'] as const).map((c) => (
-                  <button
+                  <Button
                     key={c}
+                    btnBase
+                    variant={fromColor === c ? 'primary' : 'secondary'}
                     onClick={() => setFromColor(c)}
-                    className={`btn ${fromColor === c ? 'btn-primary' : 'btn-secondary'}`}
                   >
                     {t(`play.${c}`)}
-                  </button>
+                  </Button>
                 ))}
-              </div>
+              </Grid>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
+              <Grid cols={3} gap={2}>
                 {(['white', 'random', 'black'] as const).map((c) => (
-                  <button
+                  <Button
                     key={c}
+                    btnBase
+                    variant={color === c ? 'primary' : 'secondary'}
                     onClick={() => setColor(c)}
-                    className={`btn ${color === c ? 'btn-primary' : 'btn-secondary'}`}
                   >
                     {t(`play.${c}`)}
-                  </button>
+                  </Button>
                 ))}
-              </div>
+              </Grid>
             )}
-          </div>
-          <div>
-            <div className="label mb-2">{t('play.timeControl')}</div>
-            <div className="flex flex-wrap gap-2">
+          </Stack>
+          <Stack mode="block">
+            <Text as="div" variant="label" bottomMargin="2">
+              {t('play.timeControl')}
+            </Text>
+            <Stack direction="row" wrap gap={2}>
               {TIME_CONTROLS.map((t2) => (
-                <button
+                <Button
                   key={t2}
+                  btnBase
+                  variant={tc === t2 ? 'primary' : 'secondary'}
                   onClick={() => setTc(t2)}
-                  className={`btn ${tc === t2 ? 'btn-primary' : 'btn-secondary'}`}
                 >
                   {t(`play.tc.${t2}`)}
-                </button>
+                </Button>
               ))}
-            </div>
-          </div>
-          <button onClick={onStartBot} className="btn-primary w-full text-base">
-            <Swords className="h-4 w-4" />{t('play.start')}
-          </button>
-        </div>
+            </Stack>
+          </Stack>
+          <Button variant="primary" fullWidth size="base" icon="Swords" onClick={onStartBot}>
+            {t('play.start')}
+          </Button>
+        </Card>
       )}
 
       {setupTab === 'friend' && (
@@ -273,41 +300,16 @@ export function PlaySetupTemplate({
           onDecline={onDeclineChallenge}
         />
       )}
-    </div>
+    </Page>
   );
 }
 
 export function PlayConnectingTemplate() {
   const { t } = useTranslation();
   return (
-    <div className="mx-auto max-w-md py-12 text-center">
+    <PlayConnectingBox>
       <Spinner size="lg" label={t('play.connecting')} />
-    </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  icon: Icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ElementType;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-        active
-          ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900'
-          : 'bg-chesscom-100 text-chesscom-700 hover:bg-chesscom-200 dark:bg-chesscom-800 dark:text-chesscom-200 dark:hover:bg-chesscom-700'
-      }`}
-    >
-      <Icon className="h-4 w-4" /> {children}
-    </button>
+    </PlayConnectingBox>
   );
 }
 
@@ -347,101 +349,136 @@ function FriendTab({
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-4">
+    <Stack mode="space" gap={4}>
       {incoming.length > 0 && (
-        <div className="card overflow-hidden">
-          <div className="section-header">
-            <div className="section-icon bg-accent-500/15 text-accent-600"><Swords className="h-4 w-4" /></div>
-            <div><div className="section-title">{t('challenge.incomingList')}</div></div>
-          </div>
-          <div className="divide-y divide-ink-100 dark:divide-ink-700">
-            {incoming.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 p-3 text-sm">
-                <span className="text-2xl">{c.from.avatar_emoji}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="truncate font-medium">{c.from.display_name}</div>
-                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
-                </div>
-                <button onClick={() => onDecline(c.id)} className="btn-ghost p-2"><X className="h-4 w-4" /></button>
-                <button onClick={() => onAccept(c.id)} className="btn-primary text-xs"><Check className="h-4 w-4" />{t('challenge.accept')}</button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Section
+          as="div"
+          icon="Swords"
+          iconTone="accent"
+          headerTitleAsDiv
+          title={t('challenge.incomingList')}
+          bodyPreset="divide-ink"
+        >
+          {incoming.map((c) => (
+            <ChallengeItemRow
+              key={c.id}
+              avatarEmoji={c.from.avatar_emoji}
+              displayName={c.from.display_name}
+              detail={
+                <>
+                  {t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}
+                </>
+              }
+              actions={
+                <>
+                  <Button variant="ghost" size="icon-2" icon="X" onClick={() => onDecline(c.id)} />
+                  <Button variant="primary" size="xs" icon="Check" iconSize="md" onClick={() => onAccept(c.id)}>
+                    {t('challenge.accept')}
+                  </Button>
+                </>
+              }
+            />
+          ))}
+        </Section>
       )}
 
       {outgoing.length > 0 && (
-        <div className="card overflow-hidden">
-          <div className="section-header">
-            <div className="section-icon bg-amber-500/15 text-amber-600"><Loader2 className="h-4 w-4 animate-spin" /></div>
-            <div><div className="section-title">{t('challenge.waiting')}</div></div>
-          </div>
-          <div className="divide-y divide-ink-100 dark:divide-ink-700">
-            {outgoing.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 p-3 text-sm">
-                <span className="text-2xl">{c.to.avatar_emoji}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="truncate font-medium">{c.to.display_name}</div>
-                  <div className="text-xs text-ink-500">{t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}</div>
-                </div>
-                <button onClick={() => onCancel(c.id)} className="btn-secondary text-xs">{t('common.cancel')}</button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Section
+          as="div"
+          icon="Loader2"
+          iconSpin
+          iconTone="amber"
+          headerTitleAsDiv
+          title={t('challenge.waiting')}
+          bodyPreset="divide-ink"
+        >
+          {outgoing.map((c) => (
+            <ChallengeItemRow
+              key={c.id}
+              avatarEmoji={c.to.avatar_emoji}
+              displayName={c.to.display_name}
+              detail={
+                <>
+                  {t(`play.${c.color}`)} · {t(`play.tc.${c.time_control}`)}
+                </>
+              }
+              actions={
+                <Button variant="secondary" size="xs" onClick={() => onCancel(c.id)}>
+                  {t('common.cancel')}
+                </Button>
+              }
+            />
+          ))}
+        </Section>
       )}
 
-      <div className="card overflow-hidden">
-        <div className="section-header">
-          <div className="section-icon bg-purple-500/15 text-purple-600"><UsersIcon className="h-4 w-4" /></div>
-          <div>
-            <div className="section-title">{t('challenge.players')}</div>
-            <div className="section-desc">{t('challenge.playersDesc')}</div>
-          </div>
-        </div>
-        <div className="space-y-3 p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <div className="label mb-1">{t('challenge.opponentColor')}</div>
-              <div className="grid grid-cols-3 gap-1">
-                {(['white', 'random', 'black'] as const).map((c) => (
-                  <button key={c} onClick={() => setColor(c)} className={`btn text-xs ${color === c ? 'btn-primary' : 'btn-secondary'}`}>{t(`play.${c}`)}</button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="label mb-1">{t('play.timeControl')}</div>
-              <select className="input" value={tc} onChange={(e) => setTc(e.target.value as typeof TIME_CONTROLS[number])}>
-                {TIME_CONTROLS.map((tt) => <option key={tt} value={tt}>{t(`play.tc.${tt}`)}</option>)}
-              </select>
-            </div>
-          </div>
-          {users.length === 0 ? (
-            <div className="rounded-xl bg-ink-100 p-4 text-center text-sm text-ink-500 dark:bg-ink-800">
-              {t('challenge.noPlayers')}
-            </div>
-          ) : (
-            <div className="max-h-72 space-y-1 overflow-auto">
-              {users.map((u) => (
-                <button key={u.id} onClick={() => setTarget(u.id)}
-                  className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors
-                    ${target === u.id ? 'bg-chesscom-900 text-white dark:bg-chesscom-100 dark:text-chesscom-900' : 'hover:bg-chesscom-100 dark:hover:bg-chesscom-800'}`}>
-                  <span className="text-xl">{u.avatar_emoji}</span>
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">{u.display_name}</div>
-                    <div className="text-xs opacity-70">@{u.username}</div>
-                  </div>
-                  <span className={`h-2.5 w-2.5 rounded-full ${u.online ? 'bg-green-500' : 'bg-chesscom-400/60'}`} title={u.online ? 'online' : 'offline'} />
-                </button>
+      <Section
+        as="div"
+        icon="Users"
+        iconTone="purple"
+        headerTitleAsDiv
+        title={t('challenge.players')}
+        description={t('challenge.playersDesc')}
+        padding="lg"
+        gap={3}
+      >
+        <Grid cols="1-sm-2" gap={3}>
+          <Stack mode="block">
+            <Text as="div" variant="label" bottomMargin="1">
+              {t('challenge.opponentColor')}
+            </Text>
+            <Grid cols={3} gap={1}>
+              {(['white', 'random', 'black'] as const).map((c) => (
+                <Button
+                  key={c}
+                  btnBase
+                  size="xs"
+                  variant={color === c ? 'primary' : 'secondary'}
+                  onClick={() => setColor(c)}
+                >
+                  {t(`play.${c}`)}
+                </Button>
               ))}
-            </div>
-          )}
-          <button onClick={onSendChallenge} disabled={!target || busy} className="btn-primary w-full">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
-            {t('challenge.send')}
-          </button>
-        </div>
-      </div>
-    </div>
+            </Grid>
+          </Stack>
+          <Stack mode="block">
+            <Text as="div" variant="label" bottomMargin="1">
+              {t('play.timeControl')}
+            </Text>
+            <Field
+              as="select"
+              value={tc}
+              onChange={(e) => setTc(e.target.value as typeof TIME_CONTROLS[number])}
+              options={TIME_CONTROLS.map((tt) => ({ value: tt, label: t(`play.tc.${tt}`) }))}
+            />
+          </Stack>
+        </Grid>
+        {users.length === 0 ? (
+          <Card variant="ink-empty">{t('challenge.noPlayers')}</Card>
+        ) : (
+          <OpponentSelectList
+            items={users.map((u) => ({
+              id: u.id,
+              avatarEmoji: u.avatar_emoji,
+              displayName: u.display_name,
+              username: u.username,
+              online: u.online,
+            }))}
+            selectedId={target}
+            onSelect={setTarget}
+          />
+        )}
+        <Button
+          variant="primary"
+          fullWidth
+          disabled={!target || busy}
+          icon={busy ? 'Loader2' : 'Swords'}
+          iconSpin={busy}
+          onClick={onSendChallenge}
+        >
+          {t('challenge.send')}
+        </Button>
+      </Section>
+    </Stack>
   );
 }

@@ -27,7 +27,7 @@ const GAP_CLASSES: Record<PageGap, string> = {
 export interface PageProps {
   width?: PageWidth;
   gap?: PageGap;
-  bottomPad?: boolean;
+  bottomPad?: boolean | '24' | '24-lg-0';
   pulse?: boolean;
   title?: ReactNode;
   titleIcon?: string;
@@ -60,7 +60,9 @@ export function Page({
     WIDTH_CLASSES[width],
     pulse && 'animate-pulse',
     GAP_CLASSES[gap],
-    bottomPad && 'pb-20',
+    bottomPad === true && 'pb-20',
+    bottomPad === '24' && 'pb-24',
+    bottomPad === '24-lg-0' && 'pb-24 lg:pb-0',
   );
 
   return (

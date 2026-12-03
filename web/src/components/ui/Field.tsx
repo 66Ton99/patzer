@@ -13,12 +13,12 @@ const HELP_TONE_CLASSES: Record<FieldHelpTone, string> = {
 
 export interface SelectOption {
   value: string;
-  label: string;
+  label: ReactNode;
   lang?: string;
 }
 
 export interface FieldProps {
-  as?: 'input' | 'select';
+  as?: 'input' | 'select' | 'textarea';
   variant?: 'default' | 'directory-search' | 'directory-select';
   id?: string;
   label?: ReactNode;
@@ -26,8 +26,9 @@ export interface FieldProps {
   type?: 'text' | 'password' | 'email' | 'number' | 'search';
   inputMode?: 'numeric' | 'text' | 'email' | 'url';
   value: string;
-  onChange?: ChangeEventHandler<HTMLInputElement | HTMLSelectElement>;
+  onChange?: ChangeEventHandler<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
   onFocus?: FocusEventHandler<HTMLInputElement>;
+  onBlur?: FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>;
   placeholder?: string;
   autoComplete?: string;
   autoFocus?: boolean;
@@ -35,6 +36,8 @@ export interface FieldProps {
   disabled?: boolean;
   maxLength?: number;
   spellCheck?: boolean;
+  flex1?: boolean;
+  notesArea?: boolean;
   mono?: boolean;
   uppercase?: boolean;
   size?: 'xs' | 'sm' | 'md';
@@ -44,6 +47,7 @@ export interface FieldProps {
   addon?: ReactNode;
   options?: readonly SelectOption[];
   help?: ReactNode;
+  helpTag?: 'p' | 'div';
   helpTone?: FieldHelpTone;
   helpIcon?: string;
   helpRelaxed?: boolean;
@@ -58,19 +62,22 @@ export interface FieldProps {
 export interface FieldGroupProps {
   id?: string;
   label: ReactNode;
+  labelBottom?: 1 | 2;
+  unwrap?: boolean;
   children: ReactNode;
   className?: never;
 }
 
-export function FieldGroup({ id, label, children }: FieldGroupProps) {
-  return (
-    <div>
-      <label className="label mb-1 block" htmlFor={id}>
+export function FieldGroup({ id, label, labelBottom = 1, unwrap = false, children }: FieldGroupProps) {
+  const content = (
+    <>
+      <label className={clsx('label block', labelBottom === 2 ? 'mb-2' : 'mb-1')} htmlFor={id}>
         {label}
       </label>
       {children}
-    </div>
+    </>
   );
+  return unwrap ? content : <div>{content}</div>;
 }
 
 export function Field({
@@ -84,6 +91,7 @@ export function Field({
   value,
   onChange,
   onFocus,
+  onBlur,
   placeholder,
   autoComplete,
   autoFocus,
@@ -91,6 +99,8 @@ export function Field({
   disabled,
   maxLength,
   spellCheck,
+  flex1 = false,
+  notesArea = false,
   mono = false,
   uppercase = false,
   size = 'md',
@@ -100,6 +110,7 @@ export function Field({
   addon,
   options,
   help,
+  helpTag = 'p',
   helpTone = 'muted',
   helpIcon,
   helpRelaxed = false,
@@ -157,6 +168,8 @@ export function Field({
 
   const inputCls = clsx(
     'input',
+    flex1 && 'flex-1',
+    notesArea && 'min-h-[88px] w-full resize-y',
     mono && 'font-mono',
     uppercase && 'uppercase tracking-wider',
     size === 'xs' && 'text-xs',
@@ -166,12 +179,23 @@ export function Field({
   );
 
   const control =
-    as === 'select' ? (
+    as === 'textarea' ? (
+      <textarea
+        id={id}
+        className={inputCls}
+        value={value}
+        onChange={onChange as ChangeEventHandler<HTMLTextAreaElement>}
+        onBlur={onBlur as FocusEventHandler<HTMLTextAreaElement>}
+        placeholder={placeholder}
+        readOnly={readOnly}
+        disabled={disabled}
+      />
+    ) : as === 'select' ? (
       <select
         id={id}
         className={inputCls}
         value={value}
-        onChange={onChange}
+        onChange={onChange as ChangeEventHandler<HTMLSelectElement>}
         disabled={disabled}
       >
         {options
@@ -189,8 +213,9 @@ export function Field({
         type={type === 'text' ? undefined : type}
         inputMode={inputMode}
         value={value}
-        onChange={onChange}
+        onChange={onChange as ChangeEventHandler<HTMLInputElement>}
         onFocus={onFocus}
+        onBlur={onBlur as FocusEventHandler<HTMLInputElement>}
         placeholder={placeholder}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
@@ -231,6 +256,7 @@ export function Field({
     return wrappedControl;
   }
 
+  const HelpTag = helpTag;
   const body = (
     <>
       {(label || labelRight) &&
@@ -250,10 +276,10 @@ export function Field({
         ))}
       {wrappedControl}
       {help && (
-        <p className={clsx('mt-1 text-xs', helpRelaxed && 'leading-relaxed', HELP_TONE_CLASSES[helpTone])}>
+        <HelpTag className={clsx('mt-1 text-xs', helpRelaxed && 'leading-relaxed', HELP_TONE_CLASSES[helpTone])}>
           {helpIcon && <Icon name={helpIcon} size="sm" shrink />}
           {help}
-        </p>
+        </HelpTag>
       )}
       {error && (
         <p role="alert" className={clsx('mt-1 text-xs text-bad', errorIcon && 'flex items-start gap-1')}>
@@ -266,4 +292,93 @@ export function Field({
   );
 
   return unwrap ? body : <div>{body}</div>;
+}
+
+export interface RangeSliderProps {
+  variant?: 'lab' | 'settings' | 'review';
+  label: ReactNode;
+  value: number;
+  formattedValue?: string;
+  min: number;
+  max: number;
+  step?: number;
+  ticks?: readonly string[];
+  onChange: (value: number) => void;
+  className?: never;
+}
+
+export function RangeSlider({
+  variant = 'lab',
+  label,
+  value,
+  formattedValue,
+  min,
+  max,
+  step,
+  ticks,
+  onChange,
+}: RangeSliderProps) {
+  if (variant === 'settings') {
+    return (
+      <div>
+        <label className="label mb-1 block">
+          {label}: <span className="font-mono text-ink-700 dark:text-ink-200">{formattedValue ?? value}</span>
+        </label>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full"
+        />
+      </div>
+    );
+  }
+
+  if (variant === 'review') {
+    return (
+      <>
+        <div className="mb-2 flex items-center justify-between">
+          <label className="label">{label}</label>
+          <span className="font-mono text-sm font-semibold tabular-nums">{value}</span>
+        </div>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full"
+        />
+        {ticks && (
+          <div className="mt-1 flex justify-between text-[11px] text-chesscom-400">
+            {ticks.map((tk, i) => (
+              <span key={i}>{tk}</span>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between text-xs">
+        <span className="text-chesscom-500">{label}</span>
+        <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-200">{value}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-board-dark"
+      />
+    </div>
+  );
 }

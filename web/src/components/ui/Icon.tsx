@@ -6,6 +6,7 @@ export type IconSize =
   | 'xs'
   | 'sm'
   | 'md'
+  | 'md-sm-sm'
   | 'lg'
   | 'xl'
   | '2xl'
@@ -39,6 +40,7 @@ const SIZE_CLASSES: Record<IconSize, string> = {
   xs: 'h-3 w-3',
   sm: 'h-3.5 w-3.5',
   md: 'h-4 w-4',
+  'md-sm-sm': 'h-4 w-4 sm:h-3.5 sm:w-3.5',
   lg: 'h-5 w-5',
   xl: 'h-6 w-6',
   '2xl': 'h-7 w-7',
