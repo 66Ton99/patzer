@@ -28,6 +28,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Duplicate JSX check
+        run: npx jscpd web/src --min-lines 5 --min-tokens 60 --format tsx,typescript --threshold 0.3 --reporters console
+
       - name: Typecheck (server + web + tests)
         run: npm run typecheck
 
