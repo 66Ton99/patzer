@@ -25,6 +25,11 @@ vi.mock('./CoachPanel', () => ({
   default: () => <div data-testid="coach-panel" />,
 }));
 
+// The plain-words hook talks to the server and needs an i18n instance and a query client; these tests only check the links.
+vi.mock('../lib/usePlainExplanation', () => ({
+  usePlainExplanation: () => ({ text: null, loading: false }),
+}));
+
 afterEach(cleanup);
 
 describe('MoveExplanation', () => {
