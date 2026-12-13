@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Game Review supports importing PGN text or .pgn files, storing valid games per user and skipping unsupported games.
 - Each upload is limited to 10 MB and 100 games; repeated imports are deduplicated.
 
+### Added: Bishop-knight mate and queen-vs-rook lessons
+
+- The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — bring the king, hunt the passive rook, and keep the queen safe; intro, mate in one, plan quiz, play it out).
+- Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
+
 ## [7.30.0] — 2026-12-09
 
 *Merged contributions in this release — thank you, [@MousaXD](https://github.com/MousaXD).*
