@@ -27,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stubborn multi-cycle blunder review with AI Coach explanations, and three new achievements
   (`woodpecker_finisher`, `pattern_machine`, `subconscious_instinct`).
 
+### Added: Bishop-knight mate and queen-vs-rook lessons
+
+- The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — bring the king, hunt the passive rook, and keep the queen safe; intro, mate in one, plan quiz, play it out).
+- Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
+
 ### Changed: the Chess.com sync runs Stockfish lean
 
 - Games the background Chess.com sync analyzes now start Stockfish with 20% of the
