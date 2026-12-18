@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+*Merged contributions since the last release — thank you, [@66Ton99](https://github.com/66Ton99) and [@aminghuf](https://github.com/aminghuf).*
+
 ### Tactical training: The Woodpecker Method
 
 - **Cyclic tactical pattern training.** Full implementation of spaced-repetition
@@ -32,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — bring the king, hunt the passive rook, and keep the queen safe; intro, mate in one, plan quiz, play it out).
 - Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
 
-### Changed: the Chess.com sync runs Stockfish lean
+### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
 
 - Games the background Chess.com sync analyzes now start Stockfish with 20% of the
   configured `STOCKFISH_THREADS` and `STOCKFISH_HASH`, so the sweep competes less with
@@ -58,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The stdio MCP server is now an installable package: `npx -y @patzer/mcp`, with `bin`, `files`, `publishConfig` and a package README.
 - A `Publish MCP package` workflow publishes it to npm on demand once an `NPM_TOKEN` secret exists.
 
-### Added: Persian (فارسی) (#78)
+### Added: Persian (فارسی) (#78, #153, @aminghuf)
 
 - **Patzer speaks Persian**: the whole interface, all lesson texts and the coach (persona, rules, piece names,
   move phrasing, verdicts, board facts, the written game report and its fallback). Moves read verb-last, the
