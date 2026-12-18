@@ -34,6 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Learn section's advanced "Queen and minor-piece endgames" course gains two lessons: **Bishop and knight mate** (drive the king to the corner of the bishop's colour — demo mate, mate in one, corner quiz, play it out) and **Queen against rook** (the technical win — bring the king, hunt the passive rook, and keep the queen safe; intro, mate in one, plan quiz, play it out).
 - Both lessons are checked by the lesson content tests and by Stockfish (`verify:lessons`), and are translated into every Learn language.
 
+### Fixed: the eval graph's dots are round and no longer clipped (#154, @aminghuf)
+
+- **Game Review's eval graph** is stretched to the width of the side panel (358 × 96 px, about 3.7 times wider
+  than tall), and its move markers were circles inside that stretched SVG, so blunders, mistakes and the
+  current-move dot came out as flat ovals, and those on the top or bottom edge were cut in half. The dots are now
+  drawn over the chart, so they stay round and show whole; line widths stay at fixed pixel sizes; and the graph
+  is 128 px tall instead of 96.
+
 ### Changed: the Chess.com sync runs Stockfish lean (#152, @66Ton99)
 
 - Games the background Chess.com sync analyzes now start Stockfish with 20% of the
