@@ -1124,6 +1124,8 @@
     "depth": "Profundidad",
     "lines": "Líneas",
     "depthLabel": "profundidad",
+    "depthCustom": "profundidad personalizada",
+    "depthCustomHint": "Cualquier profundidad por encima de 22, sin límite: el motor busca hasta alcanzarla o hasta el límite de tiempo del servidor (10 minutos por defecto). Analizar otra posición la detiene con el resultado más profundo obtenido.",
     "moves": "Jugadas",
     "startPos": "Posición inicial",
     "playFromHere": "Jugar desde aquí contra Patzer",

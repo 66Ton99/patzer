@@ -3,13 +3,15 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Chess } from 'chess.js';
-import type { EngineMultiEval } from '../src/chess/stockfish.js';
+import type { EngineMultiEval, SearchWatch } from '../src/chess/stockfish.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'patzer-analyze-progress-'));
 process.env.DB_PATH = join(dir, 'analyze-progress.db');
 
 interface DeferredEval {
   fen: string;
+  depth: number;
+  watch: SearchWatch | undefined;
   resolve: (v: EngineMultiEval) => void;
   reject: (err: Error) => void;
 }
@@ -19,6 +21,10 @@ const waiters: Array<() => void> = [];
 let shouldFail = false;
 // Every analysis run creates exactly one engine, so this counts runs.
 let enginesCreated = 0;
+// stop() on an engine answers its pending search at once, like Stockfish's
+// `stop` — with a shallower result, marked by this depth.
+const STOPPED_DEPTH = 3;
+let stopsCalled = 0;
 
 function makeEval(fen: string): EngineMultiEval {
   const first = new Chess(fen).moves({ verbose: true })[0]!;
@@ -44,21 +50,38 @@ async function nextPendingEval(): Promise<DeferredEval> {
 // factory is stood in for.
 vi.mock('../src/chess/engine.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/chess/engine.js')>()),
-  createAnalysisEngine: () => (enginesCreated++, {
-    kind: 'local',
-    start: async () => {},
-    setOption: async () => {},
-    newGame: async () => {},
-    quit: async () => {},
-    evaluateMulti: (fen: string) => {
-      if (shouldFail) return Promise.reject(new Error('engine_crashed'));
-      return new Promise<EngineMultiEval>((resolve, reject) => {
-        pendingEvals.push({ fen, resolve, reject });
-        const notify = waiters.shift();
-        if (notify) notify();
-      });
-    },
-  }),
+  createAnalysisEngine: () => {
+    enginesCreated++;
+    let current: DeferredEval | null = null;
+    return {
+      kind: 'local',
+      start: async () => {},
+      setOption: async () => {},
+      newGame: async () => {},
+      quit: async () => {},
+      stop: () => {
+        stopsCalled++;
+        if (!current) return;
+        const i = pendingEvals.indexOf(current);
+        if (i >= 0) pendingEvals.splice(i, 1);
+        current.resolve({ ...makeEval(current.fen), depth: STOPPED_DEPTH });
+      },
+      evaluateMulti: (fen: string, depth: number, _n: number, watch?: SearchWatch) => {
+        if (shouldFail) return Promise.reject(new Error('engine_crashed'));
+        return new Promise<EngineMultiEval>((resolve, reject) => {
+          const ev: DeferredEval = {
+            fen, depth, watch,
+            resolve: (v) => { current = null; resolve(v); },
+            reject: (e) => { current = null; reject(e); },
+          };
+          current = ev;
+          pendingEvals.push(ev);
+          const notify = waiters.shift();
+          if (notify) notify();
+        });
+      },
+    };
+  },
 }));
 
 // The Chess.com sync's network fetch, stood in for by a row insert — the same
@@ -316,5 +339,116 @@ describe('background analysis of an auto-imported Chess.com game', () => {
 
     db.prepare('DELETE FROM games WHERE id = ?').run(importedId);
     db.prepare(`UPDATE profiles SET chesscom_username = NULL WHERE user_id = 1`).run();
+  });
+});
+
+describe('POST /api/analyze/position — depth beyond the slider', () => {
+  // The Lab's engine panel has a custom-depth field for anything above 22.
+  const STUDY = '8/3p4/1p6/pk1P4/Rr6/p3K3/PN1P4/8 w - - 0 1';
+  const askPosition = (depth: number, init: RequestInit = {}) => analyzeRouter.request('/position', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: user1Cookie },
+    body: JSON.stringify({ fen: STUDY, depth, lines: 1 }),
+    ...init,
+  });
+  const depthOf = async (res: Response) => ((await res.json()) as { depth: number }).depth;
+
+  beforeEach(() => { stopsCalled = 0; });
+
+  it('searches past 22 without the idle deadline; up to 22 keeps it', async () => {
+    const deep = askPosition(999999);
+    const deepEval = await nextPendingEval();
+    expect(deepEval.depth).toBe(999999);
+    expect(deepEval.watch).toEqual({ idle: false });
+    deepEval.resolve({ ...makeEval(deepEval.fen), depth: 52 });
+    const deepRes = await deep;
+    expect(deepRes.status).toBe(200);
+    // The depth it got to, not the one asked for.
+    expect(await depthOf(deepRes)).toBe(52);
+
+    const usual = askPosition(22);
+    const usualEval = await nextPendingEval();
+    expect(usualEval.watch).toEqual({ idle: true });
+    usualEval.resolve(makeEval(usualEval.fen));
+    expect((await usual).status).toBe(200);
+  });
+
+  it('a new request stops a deep search in flight, which answers with what it has', async () => {
+    const deep = askPosition(999999);
+    await nextPendingEval();
+
+    const next = askPosition(16);
+    // The deep one is stopped and answers first, at the depth it reached.
+    const deepRes = await deep;
+    expect(stopsCalled).toBe(1);
+    expect(deepRes.status).toBe(200);
+    expect(await depthOf(deepRes)).toBe(STOPPED_DEPTH);
+
+    // Then the new request gets the engine, instead of a 429.
+    const nextEval = await nextPendingEval();
+    expect(nextEval.depth).toBe(16);
+    nextEval.resolve(makeEval(nextEval.fen));
+    expect((await next).status).toBe(200);
+  });
+
+  it('a usual search in flight still turns a second request away', async () => {
+    const first = askPosition(18);
+    const firstEval = await nextPendingEval();
+    const second = await askPosition(18);
+    expect(second.status).toBe(429);
+    expect(stopsCalled).toBe(0);
+    firstEval.resolve(makeEval(firstEval.fen));
+    expect((await first).status).toBe(200);
+  });
+
+  it('stops the search when the client goes away, freeing the engine', async () => {
+    const client = new AbortController();
+    const deep = Promise.resolve(askPosition(999999, { signal: client.signal })).catch(() => null);
+    await nextPendingEval();
+    client.abort();
+    await deep;
+    expect(stopsCalled).toBe(1);
+
+    const next = askPosition(16);
+    const nextEval = await nextPendingEval();
+    nextEval.resolve(makeEval(nextEval.fen));
+    expect((await next).status).toBe(200);
+  });
+});
+
+describe('POST /api/analyze — depth beyond the slider', () => {
+  // The slider tops out at 22, but the route takes any depth: the UI offers a
+  // custom field for depths above it, with no upper limit.
+  it('accepts a depth above 22 and records it', async () => {
+    const promise = analyzeRouter.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: user1Cookie },
+      body: JSON.stringify({ game_id: gameId, depth: 30 }),
+    });
+
+    const initial = await nextPendingEval();
+    initial.resolve(makeEval(initial.fen));
+    for (let ply = 1; ply <= 4; ply++) {
+      const plyEval = await nextPendingEval();
+      plyEval.resolve(makeEval(plyEval.fen));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+
+    const res = await promise;
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { analysis: { depth: number } };
+    expect(body.analysis.depth).toBe(30);
+    expect(db.prepare('SELECT depth FROM analyses WHERE game_id = ?').get(gameId)).toEqual({ depth: 30 });
+  });
+
+  it('still rejects a depth below the minimum', async () => {
+    const res = await analyzeRouter.request('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: user1Cookie },
+      body: JSON.stringify({ game_id: gameId, depth: 7 }),
+    });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('invalid_input');
   });
 });

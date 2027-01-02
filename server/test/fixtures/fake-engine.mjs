@@ -10,8 +10,12 @@
 //   wedge-ignores-stop  — goes silent on `go` and ignores `stop` too
 //   chatty-never-lands  — keeps printing info forever, never sends bestmove
 //   configurable-hint  — distinguishes the requested time and depth limits
+//   slow-deep           — a healthy deep search: one shallow line, then silence
+//                         for FAKE_ENGINE_SLOW_MS (default 2500) before the deep
+//                         line and bestmove; `stop` ends it with what it has
 const mode = process.env.FAKE_ENGINE_MODE ?? 'healthy';
 let chatter;
+let slow;
 
 process.stdin.setEncoding('utf8');
 let buf = '';
@@ -48,6 +52,13 @@ function handle(line) {
       say(`bestmove ${move ?? '(none)'}`);
     } else if (mode === 'chatty-never-lands') {
       chatter = setInterval(() => say('info depth 9 seldepth 9 multipv 1 score cp 12 pv e2e4'), 50);
+    } else if (mode === 'slow-deep') {
+      say('info depth 20 seldepth 24 multipv 1 score cp 0 pv b2d1');
+      slow = setTimeout(() => {
+        slow = undefined;
+        say('info depth 52 seldepth 60 multipv 1 score cp 755 pv b2d1 b5c5');
+        say('bestmove b2d1');
+      }, Number(process.env.FAKE_ENGINE_SLOW_MS) || 2500);
     }
     // the wedge modes say nothing at all
     return;
@@ -55,6 +66,12 @@ function handle(line) {
 
   if (line === 'stop') {
     clearInterval(chatter);
+    if (mode === 'slow-deep' && slow) {
+      clearTimeout(slow);
+      slow = undefined;
+      say('bestmove b2d1');
+      return;
+    }
     if (mode === 'wedge-honours-stop') {
       say('info depth 7 seldepth 9 multipv 1 score cp 18 pv d2d4');
       say('bestmove d2d4');

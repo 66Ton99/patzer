@@ -107,6 +107,9 @@ export default function GameAnalyzer() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [coachConfigured, setCoachConfigured] = useState(false);
   const [requestedDepth, setRequestedDepth] = useState(16);
+  // Optional depth beyond the slider: any integer, no upper limit ("∞").
+  // Empty = the slider's value is what runs.
+  const [customDepthText, setCustomDepthText] = useState('');
   const [showDepthControl, setShowDepthControl] = useState(false);
   const [reviewProse, setReviewProse] = useState<GameReviewProse | null>(null);
   const [tab, setTab] = useState<Tab>('moves');
@@ -139,6 +142,9 @@ export default function GameAnalyzer() {
         moves: JSON.parse(a.moves_json) as AnalyzedMove[],
       });
       setRequestedDepth(Math.max(16, a.depth));
+      // An analysis deeper than the slider goes into the custom field, so the
+      // control shows (and re-runs) the depth this game was actually analyzed at.
+      if (a.depth > 22) setCustomDepthText(String(a.depth));
     } else {
       setAnalysis(null);
     }
@@ -653,6 +659,13 @@ export default function GameAnalyzer() {
             </div>
           </div>
   );
+  // The slider covers 8–22; the field next to it takes any depth above that,
+  // with no upper limit. A valid entry wins over the slider; moving the slider
+  // clears it again.
+  const customDepth = Number.parseInt(customDepthText, 10);
+  const hasCustomDepth = customDepthText.trim() !== '' && Number.isFinite(customDepth) && customDepth >= 8;
+  const effectiveDepth = hasCustomDepth ? customDepth : requestedDepth;
+
   const details = analysis ? (
     <>
           <OpeningBanner eco={eco} name={openingName} prose={reviewProse?.opening?.prose} />
@@ -690,12 +703,12 @@ export default function GameAnalyzer() {
             <div className="card p-4">
               <div className="mb-2 flex items-center justify-between">
                 <label className="label">{t('review.depth')}</label>
-                <span className="font-mono text-sm font-semibold tabular-nums">{requestedDepth}</span>
+                <span className="font-mono text-sm font-semibold tabular-nums">{effectiveDepth}</span>
               </div>
               <input
                 type="range" min={8} max={22} step={1}
-                value={requestedDepth}
-                onChange={(e) => setRequestedDepth(Number(e.target.value))}
+                value={Math.min(22, requestedDepth)}
+                onChange={(e) => { setRequestedDepth(Number(e.target.value)); setCustomDepthText(''); }}
                 className="w-full"
               />
               <div className="mt-1 flex justify-between text-[11px] text-chesscom-400">
@@ -703,13 +716,29 @@ export default function GameAnalyzer() {
                 <span>{t('review.depthQuality')}</span>
                 <span>{t('review.depthDeep')}</span>
               </div>
+              <div className="mt-3 flex items-center gap-2">
+                <label className="shrink-0 text-xs text-chesscom-500" htmlFor="review-custom-depth">
+                  {t('review.depthCustom')}
+                </label>
+                <input
+                  id="review-custom-depth"
+                  type="number" min={8} step={1}
+                  value={customDepthText}
+                  onChange={(e) => setCustomDepthText(e.target.value)}
+                  placeholder="23+"
+                  aria-label={t('review.depthCustom')}
+                  className="input h-8 w-24 text-sm"
+                />
+                <span className="text-sm text-chesscom-400" title={t('review.depthCustomHint')}>∞</span>
+              </div>
+              <p className="mt-1 text-[11px] text-chesscom-400">{t('review.depthCustomHint')}</p>
               <button
-                onClick={() => analyze(requestedDepth, true)}
+                onClick={() => analyze(effectiveDepth, true)}
                 disabled={busy}
                 className="btn-primary mt-3 w-full text-sm"
               >
                 <Sparkles className="h-4 w-4" />
-                {busy ? analyzingLabel : `${t('review.reanalyze')} (depth ${requestedDepth})`}
+                {busy ? analyzingLabel : `${t('review.reanalyze')} (depth ${effectiveDepth})`}
               </button>
               {busy && analyzeProgress && <AnalysisProgressBar progress={analyzeProgress} move={analyzingMove} className="mt-2" />}
             </div>

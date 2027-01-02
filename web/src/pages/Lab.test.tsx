@@ -959,8 +959,26 @@ describe('Lab engine-analysis prefs (depth & lines) persistence', () => {
     fireEvent.change(linesSlider, { target: { value: '2' } });
 
     await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem(ENGINE_KEY) ?? '{}')).toEqual({ depth: 20, lines: 2 });
+      expect(JSON.parse(localStorage.getItem(ENGINE_KEY) ?? '{}')).toEqual({ depth: 20, lines: 2, customDepth: null });
     });
+  });
+
+  it('analyses at a custom depth above the slider and remembers it', async () => {
+    post.mockResolvedValue({ fen: startFen, depth: 30, lines: [] });
+
+    renderLab();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Custom depth'), { target: { value: '30' } });
+    });
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem(ENGINE_KEY) ?? '{}')).toEqual({ depth: 12, lines: 5, customDepth: '30' });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
+    });
+
+    expect(post).toHaveBeenCalledWith('/api/analyze/position', expect.objectContaining({ depth: 30 }));
   });
 });
 

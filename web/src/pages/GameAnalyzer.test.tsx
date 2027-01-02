@@ -819,3 +819,69 @@ describe('Delete game', () => {
     expect(button()!.disabled).toBe(true);
   });
 });
+
+describe('GameAnalyzer → custom engine depth', () => {
+  const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+  async function showAnalyzedGame(depth = 16) {
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/games/1') {
+        return {
+          game: { id: 1, pgn: '1. e4 e5', white: 'Dad', black: 'Opponent', result: '1-0', user_color: 'white' },
+          analysis: {
+            depth, accuracy_white: 90, accuracy_black: 80,
+            estimated_elo_white: null, estimated_elo_black: null,
+            performance_white: null, performance_black: null,
+            opening_eco: null, opening_name: null,
+            key_moments_json: null, phase_split_json: null, moves_json: '[]',
+          },
+        };
+      }
+      if (path === '/api/games/1/review') return { review: null };
+      if (path === '/api/coach/status') return { configured: false };
+      return {};
+    });
+    renderAnalyzer();
+    await settle();
+  }
+
+  const openDepthControl = () => fireEvent.click(screen.getByTitle('Depth'));
+
+  it('re-analyzes at a typed depth above 22', async () => {
+    post.mockResolvedValue({
+      analysis: {
+        depth: 30, accuracy_white: 90, accuracy_black: 80,
+        estimated_elo_white: null, estimated_elo_black: null,
+        performance_white: null, performance_black: null,
+        opening_eco: null, opening_name: null,
+        key_moments: [], phase_split: null, moves: [],
+      },
+      cached: false,
+    });
+    await showAnalyzedGame();
+    openDepthControl();
+    fireEvent.change(screen.getByLabelText('custom depth'), { target: { value: '30' } });
+    expect(screen.getByRole('button', { name: 'Re-analyze (depth 30)' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Re-analyze (depth 30)' }));
+    await settle();
+    expect(post).toHaveBeenCalledWith('/api/analyze', { game_id: 1, depth: 30, force: true });
+  });
+
+  it('moves back to the slider when it is used, clearing the custom field', async () => {
+    await showAnalyzedGame();
+    openDepthControl();
+    const custom = screen.getByLabelText('custom depth') as HTMLInputElement;
+    fireEvent.change(custom, { target: { value: '25' } });
+    expect(screen.getByRole('button', { name: 'Re-analyze (depth 25)' })).toBeDefined();
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '12' } });
+    expect(screen.getByRole('button', { name: 'Re-analyze (depth 12)' })).toBeDefined();
+    expect(custom.value).toBe('');
+  });
+
+  it('shows a saved analysis deeper than 22 in the custom field', async () => {
+    await showAnalyzedGame(30);
+    openDepthControl();
+    expect((screen.getByLabelText('custom depth') as HTMLInputElement).value).toBe('30');
+    expect(screen.getByRole('button', { name: 'Re-analyze (depth 30)' })).toBeDefined();
+  });
+});

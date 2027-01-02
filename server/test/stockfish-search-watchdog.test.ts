@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -20,6 +20,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   delete process.env.FAKE_ENGINE_MODE;
+  delete process.env.FAKE_ENGINE_SLOW_MS;
   delete process.env.STOCKFISH_SEARCH_IDLE_MS;
   delete process.env.STOCKFISH_SEARCH_TIMEOUT_MS;
   delete process.env.STOCKFISH_SEARCH_STOP_GRACE_MS;
@@ -126,6 +127,75 @@ describe('search watchdog', () => {
     await expect(e2.bestMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { depth: 12 }))
       .rejects.toThrow(/engine_search_timeout/);
   }, 20_000);
+
+  describe('a deliberately deep search (idle: false)', () => {
+    // 8/3p4/1p6/pk1P4/Rr6/p3K3/PN1P4/8 w: Stockfish 19 reaches depth 49–51 in
+    // seconds with 0.00, then is silent for over 20 s before depth 52 shows
+    // 1. Nd1 wins (+7.5). The idle deadline stopped it just before that.
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+    it('the idle deadline cuts a long silence short by default', async () => {
+      fastDeadlines();
+      const e = await engine('slow-deep');
+      const ev = await e.evaluateMulti(START, 999, 1);
+      expect(ev.depth).toBe(20);
+      expect(ev.cp).toBe(0);
+      await e.quit();
+    }, 10_000);
+
+    it('waits the silence out and gets the deep answer', async () => {
+      fastDeadlines();
+      const e = await engine('slow-deep');
+      const t0 = Date.now();
+      const ev = await e.evaluateMulti(START, 999, 1, { idle: false });
+      expect(Date.now() - t0).toBeGreaterThan(2_000);
+      expect(ev.depth).toBe(52);
+      expect(ev.cp).toBe(755);
+      await e.quit();
+    }, 10_000);
+
+    it('still ends at the total ceiling, with what it has', async () => {
+      fastDeadlines();
+      process.env.FAKE_ENGINE_SLOW_MS = '60000';
+      process.env.STOCKFISH_SEARCH_TIMEOUT_MS = '5000';
+      const e = await engine('slow-deep');
+      const t0 = Date.now();
+      const ev = await e.evaluateMulti(START, 999, 1, { idle: false });
+      const ms = Date.now() - t0;
+      expect(ev.depth).toBe(20);
+      expect(ms).toBeGreaterThanOrEqual(4_500);
+      expect(ms).toBeLessThan(8_000);
+      await e.quit();
+    }, 20_000);
+
+    it('stop() ends it early with the deepest result so far, without a warning', async () => {
+      fastDeadlines();
+      process.env.FAKE_ENGINE_SLOW_MS = '60000';
+      const e = await engine('slow-deep');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const search = e.evaluateMulti(START, 999, 1, { idle: false });
+      await new Promise((r) => setTimeout(r, 200));
+      e.stop();
+      const ev = await search;
+      expect(ev.depth).toBe(20);
+      expect(ev.bestMoveUci).toBe('b2d1');
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+      await e.quit();
+    }, 10_000);
+
+    it('stop() before the search has begun stops it as soon as it starts', async () => {
+      fastDeadlines();
+      process.env.FAKE_ENGINE_SLOW_MS = '60000';
+      const e = await engine('slow-deep');
+      e.stop();
+      const t0 = Date.now();
+      const ev = await e.evaluateMulti(START, 999, 1, { idle: false });
+      expect(Date.now() - t0).toBeLessThan(2_000);
+      expect(ev.depth).toBe(20);
+      await e.quit();
+    }, 10_000);
+  });
 
   it('still unblocks a search when the engine is quit underneath it', async () => {
     fastDeadlines('60000');

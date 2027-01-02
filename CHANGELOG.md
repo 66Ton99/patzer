@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Engine analysis to any depth.** The depth control in Game Review and the Lab has a field for a custom depth next to the slider: any value above 22, with no upper limit. A game already analyzed deeper than 22 shows that depth there, and the Lab remembers the custom depth like the rest of its engine prefs. The deeper the search, the longer it takes. In the Lab such a search runs until it reaches the depth or the server's time limit (10 minutes by default); it is no longer cut off when Stockfish goes quiet between two depths, which at these depths is often just before it finds what the shallower ones missed. Analyzing another position, or closing the page, stops it, with the deepest result so far.
+
 ### Docs
 
 - The security policy says which version gets security fixes: the latest release. It still named 3.x.

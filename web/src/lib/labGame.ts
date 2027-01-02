@@ -514,6 +514,9 @@ export const LINES_MAX = 5;
 export interface EnginePrefs {
   depth: number;
   lines: number;
+  /** A depth typed beyond the slider, as the field holds it; null = the
+   *  slider's value is what runs. Remembered like the rest of the prefs. */
+  customDepth: string | null;
 }
 
 function clampInt(value: number, min: number, max: number): number {
@@ -524,15 +527,22 @@ export function loadEnginePrefs(): EnginePrefs {
   try {
     const raw = localStorage.getItem(ENGINE_PREFS_KEY);
     if (raw) {
-      const stored = JSON.parse(raw) as { depth?: unknown; lines?: unknown };
+      const stored = JSON.parse(raw) as { depth?: unknown; lines?: unknown; customDepth?: unknown };
       const depth = Number(stored.depth);
       const lines = Number(stored.lines);
       if (Number.isFinite(depth) && Number.isFinite(lines)) {
-        return { depth: clampInt(depth, DEPTH_MIN, DEPTH_MAX), lines: clampInt(lines, LINES_MIN, LINES_MAX) };
+        // A custom depth only survives if it is still a sane whole number;
+        // anything else falls back to the slider.
+        const custom = Number(stored.customDepth);
+        const customDepth = typeof stored.customDepth === 'string' && stored.customDepth.trim() !== ''
+          && Number.isInteger(custom) && custom >= DEPTH_MIN
+          ? stored.customDepth
+          : null;
+        return { depth: clampInt(depth, DEPTH_MIN, DEPTH_MAX), lines: clampInt(lines, LINES_MIN, LINES_MAX), customDepth };
       }
     }
   } catch { /* only a convenience */ }
-  return { depth: 12, lines: 5 };
+  return { depth: 12, lines: 5, customDepth: null };
 }
 
 export function saveEnginePrefs(prefs: EnginePrefs): void {

@@ -56,6 +56,19 @@ export interface EngineMultiEval extends EngineEval {
   candidates: PvCandidate[]; // sorted by multipv ascending; index 0 == best
 }
 
+/** How one search is watched (see awaitSearch). */
+export interface SearchWatch {
+  /**
+   * Step in when the engine has said nothing for searchIdleMs(). On by
+   * default. Off for a search asked to go deeper than any everyday one (the
+   * Lab's custom depth): there Stockfish can be silent for minutes between two
+   * depths — typically just before it changes its mind about the position —
+   * and the idle deadline cut such searches off right before the answer. The
+   * total ceiling still applies.
+   */
+  idle?: boolean;
+}
+
 /**
  * After a deadline we send `stop`; this is how long the `bestmove` that should
  * follow it may take before we write the engine off. Worth raising on hardware
@@ -112,6 +125,10 @@ export class StockfishEngine {
   private deathHandlers = new Set<(err: Error) => void>();
   private readonly path: string;
   private ready = false;
+  // Ends the search in progress early (see stop()); null between searches.
+  private stopSearch: (() => void) | null = null;
+  // stop() came before the search it was meant for had begun.
+  private stopRequested = false;
 
   constructor(path?: string) {
     const p = path ?? discoverStockfishPath();
@@ -242,14 +259,18 @@ export class StockfishEngine {
    * follows we hand back the shallower result rather than failing the caller.
    * Only an engine that won't even answer `stop` is rejected — and then killed,
    * since whatever it is doing, it is doing it with our cores.
+   *
+   * `watch.idle: false` drops the idle deadline for a deliberately deep search
+   * (see SearchWatch); stop() ends any search early the same way, with `stop`.
    */
-  private awaitSearch(onLine: (line: string) => boolean): Promise<void> {
+  private awaitSearch(onLine: (line: string) => boolean, watch: SearchWatch = {}): Promise<void> {
     const idleMs = searchIdleMs();
     const totalMs = searchTotalMs();
+    const useIdle = watch.idle !== false;
     return new Promise<void>((res, rej) => {
       let settled = false;
       let stopSent = false;
-      let idleTimer: NodeJS.Timeout;
+      let idleTimer: NodeJS.Timeout | undefined;
       let graceTimer: NodeJS.Timeout | undefined;
 
       const finish = (err?: Error) => {
@@ -259,6 +280,7 @@ export class StockfishEngine {
         clearTimeout(totalTimer);
         clearTimeout(graceTimer);
         this.deathHandlers.delete(death);
+        if (this.stopSearch === requestStop) this.stopSearch = null;
         if (err) rej(err); else res();
       };
 
@@ -266,10 +288,10 @@ export class StockfishEngine {
       const death = (err: Error) => finish(err);
       this.deathHandlers.add(death);
 
-      const giveUp = (why: string) => {
+      const giveUp = (why: string, warn = true) => {
         if (settled || stopSent) return;
         stopSent = true;
-        console.warn(`[stockfish] search ${why}; sending stop`);
+        if (warn) console.warn(`[stockfish] search ${why}; sending stop`);
         try { this.proc?.stdin.write('stop\n'); } catch { /* ignore */ }
         graceTimer = setTimeout(() => {
           finish(new Error(`engine_search_timeout (${why})`));
@@ -277,8 +299,11 @@ export class StockfishEngine {
           void this.quit().catch(() => { /* ignore */ });
         }, searchStopGraceMs());
       };
+      // A stop asked for by the caller is not a fault: no warning, same rescue.
+      const requestStop = () => giveUp('was asked to stop', false);
 
       const armIdle = () => {
+        if (!useIdle) return;
         clearTimeout(idleTimer);
         idleTimer = setTimeout(() => giveUp(`said nothing for ${idleMs} ms`), idleMs);
       };
@@ -292,7 +317,26 @@ export class StockfishEngine {
       };
       this.waiters.push(handler);
       armIdle();
+
+      this.stopSearch = requestStop;
+      if (this.stopRequested) {
+        this.stopRequested = false;
+        requestStop();
+      }
     });
+  }
+
+  /**
+   * End the search in progress early: Stockfish answers `stop` with the
+   * deepest result it has, and the search resolves with that. Called before a
+   * search has begun, it stops the next one as soon as it starts — so a caller
+   * that stops an engine still starting up is not left waiting for a full
+   * search. Only for an engine that runs one search for one caller (the
+   * position route); not for a long-lived engine shared across searches.
+   */
+  stop(): void {
+    if (this.stopSearch) this.stopSearch();
+    else this.stopRequested = true;
   }
 
   async evaluate(fen: string, budget: number | { movetimeMs: number; depth?: number }): Promise<EngineEval> {
@@ -350,7 +394,7 @@ export class StockfishEngine {
   // requested depth. Required for "Great" (only-good-move detection) and for
   // gap-aware Brilliant gating. Tracks per-multipv lastInfo so a deeper line
   // for rank 2 doesn't overwrite a shallower line for rank 1.
-  async evaluateMulti(fen: string, depth: number, n: number): Promise<EngineMultiEval> {
+  async evaluateMulti(fen: string, depth: number, n: number, watch: SearchWatch = {}): Promise<EngineMultiEval> {
     assertNoNewline(fen, 'fen');
     const numLines = Math.max(1, Math.min(8, n));
     await this.setOption('MultiPV', numLines);
@@ -386,7 +430,7 @@ export class StockfishEngine {
         return true;
       }
       return false;
-    });
+    }, watch);
 
     // Restore single-line mode for any later evaluate() callers on this engine.
     await this.setOption('MultiPV', 1);

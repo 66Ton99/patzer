@@ -221,8 +221,19 @@ export default function Lab() {
 
   const [depth, setDepth] = useState(() => loadEnginePrefs().depth);
   const [lines, setLines] = useState(() => loadEnginePrefs().lines);
+  const [customDepthText, setCustomDepthText] = useState(() => loadEnginePrefs().customDepth ?? '');
   // Remember the engine-analysis prefs between visits.
-  useEffect(() => { saveEnginePrefs({ depth, lines }); }, [depth, lines]);
+  useEffect(() => { saveEnginePrefs({ depth, lines, customDepth: customDepthText.trim() === '' ? null : customDepthText }); }, [depth, lines, customDepthText]);
+
+  // The slider covers 8–22; the field next to it takes any depth above that,
+  // with no upper limit. A valid entry wins over the slider; moving the slider
+  // clears it again.
+  const customDepth = Number.parseInt(customDepthText, 10);
+  const hasCustomDepth = customDepthText.trim() !== '' && Number.isFinite(customDepth) && customDepth >= DEPTH_MIN;
+  const effectiveDepth = hasCustomDepth ? customDepth : depth;
+  const customDepthHint = t('lab.depthCustomHint', {
+    defaultValue: "Any depth above 22, no limit: the engine searches until it gets there or reaches the server's time limit (10 minutes by default). Analyzing another position stops it, with the deepest result so far.",
+  });
 
   const [runProgress, setRunProgress] = useState<RunProgress | null>(null);
   const [runOutcome, setRunOutcome] = useState<RunOutcome | null>(null);
@@ -268,7 +279,7 @@ export default function Lab() {
   });
   const result = analyze.data;
   function analyzeAt(atFen: string) {
-    analyze.mutate({ fen: atFen, depth, lines });
+    analyze.mutate({ fen: atFen, depth: effectiveDepth, lines });
   }
 
   function bump() { setTick((k) => k + 1); }
@@ -650,13 +661,13 @@ export default function Lab() {
     // move you step to later shows the same full analysis, without the engine.
     const engine: RunEngine = {
       alive,
-      depth,
+      depth: effectiveDepth,
       lines,
       known,
       ask: async (atFen) => {
         try {
           return await withBusyRetry(
-            () => api.post<AnalyzeResponse>('/api/analyze/position', { fen: atFen, depth, lines }),
+            () => api.post<AnalyzeResponse>('/api/analyze/position', { fen: atFen, depth: effectiveDepth, lines }),
             () => !alive(),
             { retries: BUSY_RETRIES, delayMs: BUSY_DELAY_MS },
           );
@@ -1186,11 +1197,30 @@ export default function Lab() {
       <div className="space-y-3">
         <Slider
           label={t('lab.depth', { defaultValue: 'Depth' })}
-          value={depth}
+          value={Math.min(effectiveDepth, DEPTH_MAX)}
+          display={effectiveDepth}
           min={DEPTH_MIN}
           max={DEPTH_MAX}
-          onChange={setDepth}
+          onChange={(v) => { setDepth(v); setCustomDepthText(''); }}
         />
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <label className="shrink-0 text-xs text-chesscom-500" htmlFor="lab-custom-depth">
+              {t('lab.depthCustom', { defaultValue: 'Custom depth' })}
+            </label>
+            <input
+              id="lab-custom-depth"
+              type="number" min={DEPTH_MIN} step={1}
+              value={customDepthText}
+              onChange={(e) => setCustomDepthText(e.target.value)}
+              placeholder="23+"
+              aria-label={t('lab.depthCustom', { defaultValue: 'Custom depth' })}
+              className="input h-8 w-24 text-sm"
+            />
+            <span className="text-sm text-chesscom-400" title={customDepthHint}>∞</span>
+          </div>
+          <p className="text-[11px] text-chesscom-400">{customDepthHint}</p>
+        </div>
         <Slider
           label={t('lab.lines', { defaultValue: 'Lines' })}
           value={lines}
@@ -1431,14 +1461,17 @@ function LineRow({ line, rank, onPlay }: { line: AnalyzeLine; rank: number; onPl
   );
 }
 
-function Slider({ label, value, min, max, onChange }: {
+function Slider({ label, value, min, max, onChange, display }: {
   label: string; value: number; min: number; max: number; onChange: (v: number) => void;
+  /** What the header shows; defaults to the slider's own value (a depth past
+   *  the slider's max shows the number asked for, the thumb sits at the end). */
+  display?: number;
 }) {
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between text-xs">
         <span className="text-chesscom-500">{label}</span>
-        <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-200">{value}</span>
+        <span className="font-mono tabular-nums text-chesscom-700 dark:text-chesscom-200">{display ?? value}</span>
       </div>
       <input
         type="range"

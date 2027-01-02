@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Chess } from 'chess.js';
 import { db } from '../db.js';
 import { requireAuth } from '../auth/middleware.js';
-import { createAnalysisEngine, engineResources } from '../chess/engine.js';
+import { createAnalysisEngine, engineResources, type AnalysisEngine } from '../chess/engine.js';
 import {
   classifyByWpDrop, refineClassification, normalizeEval, cpToWinPct,
   cpLossForPly, cpLossForAcpl, moveAccuracy, estimateElo, estimateGamePerformance, BOOK_PLIES,
@@ -21,7 +21,10 @@ router.use('*', requireAuth);
 
 const schema = z.object({
   game_id: z.number().int().positive(),
-  depth: z.number().int().min(8).max(22).default(16),
+  // No upper limit: the slider tops out at 22, but a run may be asked for any
+  // depth beyond that. One search is still bounded by the engine's idle/total
+  // watchdog (stockfish.ts) — a stop returns the depth actually reached.
+  depth: z.number().int().min(8).default(16),
   force: z.boolean().default(false),
 });
 
@@ -34,11 +37,24 @@ const inflight = new Map<number, Promise<unknown>>();
 // Same idea for ad-hoc position evals — the "Explorer" view in the frontend
 // keeps the engine fed as the user clicks through moves, and we don't want
 // two boards racing each other.
-const positionInflight = new Map<number, Promise<unknown>>();
+interface PositionSearch {
+  done: Promise<unknown>;
+  /** Asked for beyond the slider (the Lab's custom depth): may run for minutes. */
+  deep: boolean;
+  /** Ends it early; it answers with the deepest result it has. */
+  stop: () => void;
+}
+const positionInflight = new Map<number, PositionSearch>();
+
+/** The depth slider's top. A deeper request comes from the Lab's custom depth. */
+const SLIDER_MAX_DEPTH = 22;
 
 const positionSchema = z.object({
   fen: z.string().min(10),
-  depth: z.number().int().min(8).max(22).default(16),
+  // No upper limit, like the game-analysis schema: the Lab's engine panel has
+  // a custom-depth field for anything above the slider. The engine's own
+  // watchdog still bounds one search.
+  depth: z.number().int().min(8).default(16),
   lines: z.number().int().min(1).max(5).default(3),
 });
 
@@ -182,17 +198,37 @@ router.post('/position', async (c) => {
     return c.json({ error: 'invalid_fen' }, 400);
   }
 
+  // A search past the slider can run for minutes (until the depth or the
+  // engine's total ceiling). It doesn't hold the engine against the player's
+  // next request: that one stops it — it still answers, with the deepest
+  // result it got to — and goes next. Anything else in flight is short, and a
+  // second request is turned away as before (callers retry a 429).
+  const running = positionInflight.get(user.id);
+  if (running?.deep) {
+    running.stop();
+    await running.done.catch(() => undefined);
+  }
   if (positionInflight.has(user.id)) return c.json({ error: 'already_analyzing' }, 429);
+
+  const deep = depth > SLIDER_MAX_DEPTH;
+  // Set synchronously below, before anyone can call stop(). A stop that comes
+  // while the engine is still starting up ends its search as soon as it begins.
+  let engineRef: AnalysisEngine | null = null;
+  const stop = () => engineRef?.stop?.();
 
   const work = (async () => {
     const engine = createAnalysisEngine();
+    engineRef = engine;
     try {
       await engine.start();
       // Shared engine tunables; the lighter 64 MB default suits a single position.
       const { threads, hashMb } = engineResources({ defaultHashMb: 64 });
       await engine.setOption('Threads', String(threads));
       await engine.setOption('Hash', String(hashMb));
-      const result = await engine.evaluateMulti(fen, depth, lines);
+      // A deep search is not cut off for going quiet: between two depths that
+      // deep Stockfish can be silent for minutes, typically right before it
+      // finds what the shallower depths missed. The total ceiling still holds.
+      const result = await engine.evaluateMulti(fen, depth, lines, { idle: !deep });
       // Build the response: convert UCI → SAN by replaying the PV against a
       // fresh Chess for each candidate. Cap PV at 8 plies — beyond that the
       // engine's projection is noisy and the payload bloats.
@@ -227,14 +263,20 @@ router.post('/position', async (c) => {
     }
   })();
 
-  positionInflight.set(user.id, work);
+  const entry: PositionSearch = { done: work, deep, stop };
+  positionInflight.set(user.id, entry);
+  // Nobody is waiting any more (tab closed, page reloaded): don't search on
+  // for them — for a deep search that could be minutes of a busy engine.
+  const onAbort = () => stop();
+  c.req.raw.signal.addEventListener('abort', onAbort, { once: true });
   try {
     const result = await work;
     return c.json(result);
   } catch (err) {
     return c.json({ error: 'engine_error', detail: err instanceof Error ? err.message : String(err) }, 500);
   } finally {
-    positionInflight.delete(user.id);
+    c.req.raw.signal.removeEventListener('abort', onAbort);
+    if (positionInflight.get(user.id) === entry) positionInflight.delete(user.id);
   }
 });
 

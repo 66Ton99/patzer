@@ -25,7 +25,7 @@
 
 import { Chess } from 'chess.js';
 import { getSetting } from '../db.js';
-import { StockfishEngine, type EngineMultiEval } from './stockfish.js';
+import { StockfishEngine, type EngineMultiEval, type SearchWatch } from './stockfish.js';
 
 export type EngineBackend = 'local' | 'chessapi';
 
@@ -41,7 +41,10 @@ export interface AnalysisEngine {
   start(): Promise<void>;
   setOption(name: string, value: string | number): Promise<void>;
   newGame(): Promise<void>;
-  evaluateMulti(fen: string, depth: number, n: number): Promise<EngineMultiEval>;
+  evaluateMulti(fen: string, depth: number, n: number, watch?: SearchWatch): Promise<EngineMultiEval>;
+  /** End the search in progress early, with the deepest result it has (see
+   *  StockfishEngine.stop). Optional: an HTTP backend has nothing to stop. */
+  stop?(): void;
   quit(): Promise<void>;
 }
 
@@ -187,7 +190,7 @@ export class ChessApiEngine implements AnalysisEngine {
     if (this.fallback) await this.fallback.newGame();
   }
 
-  async evaluateMulti(fen: string, depth: number, n: number): Promise<EngineMultiEval> {
+  async evaluateMulti(fen: string, depth: number, n: number, watch?: SearchWatch): Promise<EngineMultiEval> {
     const terminal = terminalEval(fen);
     if (terminal) return terminal;
     if (!this.fallback) {
@@ -204,7 +207,12 @@ export class ChessApiEngine implements AnalysisEngine {
         }
       }
     }
-    return this.fallback!.evaluateMulti(fen, depth, n);
+    return this.fallback!.evaluateMulti(fen, depth, n, watch);
+  }
+
+  stop(): void {
+    // A request to chess-api.com is over in ~100 ms; only the fallback can run long.
+    this.fallback?.stop();
   }
 
   async quit(): Promise<void> {
